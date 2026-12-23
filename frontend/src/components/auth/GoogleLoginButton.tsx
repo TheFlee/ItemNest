@@ -1,6 +1,11 @@
 import { useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
 
+/** The same address as in index.html. */
+const GOOGLE_SCRIPT_URL = "https://accounts.google.com/gsi/client";
+
+const MAX_BUTTON_WIDTH = 360;
+
 interface GoogleLoginButtonProps {
   text?: "signin_with" | "signup_with" | "continue_with";
   isDisabled?: boolean;
@@ -16,41 +21,48 @@ export default function GoogleLoginButton({
   const containerRef = useRef<HTMLDivElement | null>(null);
   const clientId = import.meta.env.VITE_GOOGLE_CLIENT_ID;
 
+  // Google keeps the first callback it gets, while the page passes a new one on every render.
+  const onCredentialRef = useRef(onCredential);
+  useEffect(() => {
+    onCredentialRef.current = onCredential;
+  }, [onCredential]);
+
   useEffect(() => {
     const container = containerRef.current;
+    if (!container || !clientId) return;
 
-    if (!container || !clientId || !window.google || isDisabled) {
-      return;
+    function showButton() {
+      if (!container || !window.google) return;
+
+      window.google.accounts.id.initialize({
+        client_id: clientId,
+        callback: async (response) => {
+          if (response.credential) await onCredentialRef.current(response.credential);
+        },
+        auto_select: false,
+        cancel_on_tap_outside: true,
+        ux_mode: "popup",
+      });
+
+      window.google.accounts.id.renderButton(container, {
+        theme: "outline",
+        size: "large",
+        text,
+        shape: "pill",
+        width: Math.min(MAX_BUTTON_WIDTH, container.clientWidth || MAX_BUTTON_WIDTH),
+      });
     }
 
-    container.innerHTML = "";
-
-    window.google.accounts.id.initialize({
-      client_id: clientId,
-      callback: async (response) => {
-        if (!response.credential) {
-          return;
-        }
-
-        await onCredential(response.credential);
-      },
-      auto_select: false,
-      cancel_on_tap_outside: true,
-      ux_mode: "popup",
-    });
-
-    window.google.accounts.id.renderButton(container, {
-      theme: "outline",
-      size: "large",
-      text,
-      shape: "pill",
-      width: 360,
-    });
+    // The script loads on its own and can arrive after this page.
+    const script = window.google ? null : document.querySelector(`script[src="${GOOGLE_SCRIPT_URL}"]`);
+    if (script) script.addEventListener("load", showButton);
+    else showButton();
 
     return () => {
+      script?.removeEventListener("load", showButton);
       container.innerHTML = "";
     };
-  }, [clientId, isDisabled, onCredential, text]);
+  }, [clientId, text]);
 
   if (!clientId) {
     return (
@@ -61,8 +73,8 @@ export default function GoogleLoginButton({
   }
 
   return (
-    <div className={isDisabled ? "pointer-events-none opacity-60" : ""}>
-      <div ref={containerRef} className="flex justify-center" />
+    <div inert={isDisabled} className={isDisabled ? "opacity-60" : ""}>
+      <div ref={containerRef} className="flex min-h-11 justify-center" />
     </div>
   );
 }

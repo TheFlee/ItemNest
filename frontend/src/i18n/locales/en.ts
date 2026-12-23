@@ -60,6 +60,8 @@ const en = {
       passwordPlaceholder: "Create password",
       confirmPasswordPlaceholder: "Repeat password",
       orRegisterWithEmail: "Or register with email",
+      passwordHint: "At least {{count}} characters",
+      passwordTooShort: "Password must be at least {{count}} characters long.",
       passwordMismatch: "Passwords do not match.",
       submit: "Register",
       submitting: "Creating account...",

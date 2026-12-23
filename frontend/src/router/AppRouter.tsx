@@ -24,6 +24,7 @@ import MyReportsPage from "../pages/reports/MyReportsPage";
 import ChatsPage from "../pages/chat/ChatsPage";
 import ChatPage from "../pages/chat/ChatPage";
 import LocaleLayout from "./LocaleLayout";
+import ScrollToTop from "./ScrollToTop";
 import i18n from "../i18n";
 
 function RootRedirect() {
@@ -34,6 +35,7 @@ function RootRedirect() {
 export default function AppRouter() {
   return (
     <BrowserRouter>
+      <ScrollToTop />
       <Routes>
         <Route path="/" element={<RootRedirect />} />
 

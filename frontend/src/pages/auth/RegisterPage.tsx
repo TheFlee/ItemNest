@@ -7,6 +7,8 @@ import { useLangNavigate } from "../../hooks/useLangPath";
 import { useReturnPath } from "../../hooks/useReturnPath";
 import { LLink } from "../../components/common/LLink";
 
+const MIN_PASSWORD_LENGTH = 6;
+
 export default function RegisterPage() {
   const { t } = useTranslation();
   const navigate = useLangNavigate();
@@ -26,6 +28,11 @@ export default function RegisterPage() {
   async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     setErrorMessage("");
+
+    if (form.password.length < MIN_PASSWORD_LENGTH) {
+      setErrorMessage(t("auth.register.passwordTooShort", { count: MIN_PASSWORD_LENGTH }));
+      return;
+    }
 
     if (form.password !== form.confirmPassword) {
       setErrorMessage(t("auth.register.passwordMismatch"));
@@ -130,8 +137,12 @@ export default function RegisterPage() {
               onChange={(e) => setForm((prev) => ({ ...prev, password: e.target.value }))}
               className="w-full rounded-xl border border-[var(--border)] bg-[var(--bg-card)] px-3.5 py-2.5 text-sm text-[var(--text-primary)] outline-none placeholder:text-[var(--text-secondary)] focus:border-[var(--accent)]"
               placeholder={t("auth.register.passwordPlaceholder")}
+              aria-describedby="password-hint"
               required
             />
+            <p id="password-hint" className="mt-1.5 text-sm text-[var(--text-secondary)]">
+              {t("auth.register.passwordHint", { count: MIN_PASSWORD_LENGTH })}
+            </p>
           </div>
 
           <div>
@@ -152,7 +163,7 @@ export default function RegisterPage() {
         </div>
 
         {errorMessage && (
-          <div className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+          <div role="alert" className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
             {errorMessage}
           </div>
         )}
