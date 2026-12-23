@@ -47,7 +47,7 @@ export default function FormSelect({
           onChange={(e) => onChange(e.target.value)}
           required={required}
           disabled={disabled}
-          className={`w-full rounded-xl border border-[var(--border)] bg-[var(--bg-card)] text-sm text-[var(--text-primary)] outline-none focus:border-[var(--accent)] disabled:cursor-not-allowed disabled:opacity-60 ${icon ? "py-2.5 pr-3.5 pl-9" : "px-3.5 py-2.5"}`}
+          className={`select w-full rounded-xl border border-[var(--border)] bg-[var(--bg-card)] text-sm text-[var(--text-primary)] outline-none focus:border-[var(--accent)] disabled:cursor-not-allowed disabled:opacity-60 ${icon ? "py-2.5 pl-9" : "py-2.5 pl-3.5"}`}
         >
           {placeholder && (
             <option value="">{placeholder}</option>

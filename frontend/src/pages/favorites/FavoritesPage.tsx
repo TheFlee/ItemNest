@@ -77,7 +77,7 @@ export default function FavoritesPage() {
     <div className="space-y-6">
       <PageHeader title={t("favoritesPage.title")} />
 
-      <ul className="grid gap-x-6 gap-y-10 sm:grid-cols-2 lg:grid-cols-3">
+      <ul className="grid gap-x-6 gap-y-10 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
         {favorites.map((favorite) => (
           <li key={favorite.id} className="group relative">
             <div className="flex aspect-[4/3] items-center justify-center overflow-hidden rounded-2xl bg-[var(--bg-surface)] text-[var(--text-secondary)]">

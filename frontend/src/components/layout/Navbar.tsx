@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useAuth } from "../../context/AuthContext";
 import { LLink, LNavLink } from "../common/LLink";
+import Logo from "../common/Logo";
 import LanguageSwitcher from "./LanguageSwitcher";
 import { getUserChats } from "../../api/chatApi";
 
@@ -21,10 +22,8 @@ const menuItem =
 
 function mainLinkClass({ isActive }: { isActive: boolean }) {
   return [
-    "inline-flex items-center gap-1.5 whitespace-nowrap rounded-xl px-3 py-2 text-sm font-medium transition",
-    isActive
-      ? "bg-[var(--bg-surface)] text-[var(--accent)]"
-      : "text-[var(--text-secondary)] hover:bg-[var(--bg-surface)] hover:text-[var(--text-primary)]",
+    "inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg px-3 py-2 text-sm font-medium",
+    isActive ? "text-[var(--text-primary)]" : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]",
   ].join(" ");
 }
 
@@ -108,7 +107,7 @@ export default function Navbar() {
   function renderLink({ to, label, icon, badge }: NavItem, className: typeof mainLinkClass) {
     return (
       <LNavLink key={to} to={to} end={to === "/"} className={className} onClick={closeMenus}>
-        <ion-icon name={icon} style={{ fontSize: "16px" }} />
+        {className === menuLinkClass && <ion-icon name={icon} style={{ fontSize: "16px" }} />}
         {label}
         {badge != null && badge > 0 && (
           <span className="inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-red-600 px-1 text-[10px] font-bold text-white">
@@ -132,15 +131,10 @@ export default function Navbar() {
 
   return (
     <header className="border-b border-[var(--border)] bg-[var(--bg-card)]">
-      <div className="mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8">
+      <div className="mx-auto w-full max-w-[88rem] px-4 sm:px-6 lg:px-8">
         <div className="flex items-center justify-between gap-3 py-3">
-          <LLink to="/" onClick={closeMenus} className="flex shrink-0 items-center gap-2.5">
-            <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[var(--accent)] text-sm font-semibold tracking-wide text-white">
-              IN
-            </span>
-            <span className="text-lg font-semibold tracking-tight text-[var(--text-primary)]">
-              {t("brand.name")}
-            </span>
+          <LLink to="/" onClick={closeMenus} className="shrink-0 rounded-lg text-[var(--text-primary)]">
+            <Logo />
           </LLink>
 
           <nav aria-label={t("nav.mainMenu")} className="hidden flex-1 items-center gap-1 pl-4 lg:flex">

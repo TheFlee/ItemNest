@@ -55,3 +55,16 @@ ion-icon {
   pointer-events: none;
   flex-shrink: 0;
 }
+
+/* Dropdowns with our own arrow instead of the browser's. */
+.select {
+  appearance: none;
+  padding-right: 2.25rem;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%236b6560' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m4 6 4 4 4-4'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 0.75rem center;
+}
+
+h1, h2 {
+  font-variant-numeric: lining-nums;
+}

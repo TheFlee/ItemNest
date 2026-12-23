@@ -8,8 +8,8 @@ export default function MainLayout() {
     <div className="min-h-screen bg-[var(--bg)] flex flex-col">
       <Navbar />
 
-      <main className="flex-1">
-        <div className="mx-auto w-full max-w-7xl px-4 py-6 sm:px-6 lg:px-8">
+      <main className="flex-1 overflow-x-clip">
+        <div className="mx-auto w-full max-w-[88rem] px-4 py-6 sm:px-6 lg:px-8">
           <Outlet />
         </div>
       </main>
