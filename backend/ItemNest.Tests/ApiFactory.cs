@@ -15,6 +15,8 @@ public class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
 
     private readonly PostgreSqlContainer _postgres = new PostgreSqlBuilder("postgres:17-alpine").Build();
 
+    public const string PublicUrl = "https://itemnest.test";
+
     public string WebRoot { get; } = Directory.CreateTempSubdirectory("itemnest-tests-").FullName;
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)
@@ -22,6 +24,7 @@ public class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
         builder.UseEnvironment("Production");
         builder.UseWebRoot(WebRoot);
         builder.UseSetting("ConnectionStrings:DefaultConnection", _postgres.GetConnectionString());
+        builder.UseSetting("App:PublicUrl", PublicUrl);
         builder.UseSetting("Database:ApplyMigrations", "true");
         builder.UseSetting("Jwt:Key", "integration-test-signing-key-32-characters-min");
         builder.UseSetting("Jwt:Issuer", "tests");

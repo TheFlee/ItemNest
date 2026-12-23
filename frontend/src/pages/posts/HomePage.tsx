@@ -303,9 +303,6 @@ export default function HomePage() {
   return (
     <div>
       <meta name="description" content={t("home.hero.subtitle")} />
-      <meta property="og:title" content={`${t("home.hero.title")} | ItemNest`} />
-      <meta property="og:description" content={t("home.hero.subtitle")} />
-      <meta property="og:type" content="website" />
 
       {user ? (
         <section className="space-y-4">

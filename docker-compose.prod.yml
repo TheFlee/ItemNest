@@ -13,6 +13,7 @@ services:
     environment:
       ASPNETCORE_ENVIRONMENT: Production
       ASPNETCORE_URLS: http://+:8080
+      App__PublicUrl: ${CORS_ORIGIN_0:-http://localhost:5173}
       Database__ApplyMigrations: ${DATABASE_APPLY_MIGRATIONS:-true}
       ConnectionStrings__DefaultConnection: "Host=postgres;Port=5432;Database=${POSTGRES_DB:-ItemNestDb};Username=postgres;Password=${POSTGRES_PASSWORD}"
       Jwt__Key: ${JWT_KEY}

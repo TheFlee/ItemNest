@@ -167,7 +167,6 @@ export default function PostDetailsPage() {
   const hasPhotos = post.images.length > 0;
   const swatch = getItemColorSwatch(post.color);
   const isOwnerBusy = statusSubmittingTo !== null || isDeletingPost;
-  const ogImage = post.primaryImageUrl ? buildFileUrl(post.primaryImageUrl) : undefined;
   const metaDescription = post.description.slice(0, 160);
   const notice = successMessage || routeState.successMessage;
 
@@ -205,10 +204,6 @@ export default function PostDetailsPage() {
     <div className="pb-6">
       <title>{`${post.title} | ItemNest`}</title>
       <meta name="description" content={metaDescription} />
-      <meta property="og:title" content={`${post.title} | ItemNest`} />
-      <meta property="og:description" content={metaDescription} />
-      <meta property="og:type" content="article" />
-      {ogImage && <meta property="og:image" content={ogImage} />}
       <link rel="canonical" href={window.location.href} />
 
       <LLink

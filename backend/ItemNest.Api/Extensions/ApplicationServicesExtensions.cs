@@ -32,6 +32,7 @@ public static class ApplicationServicesExtensions
         services.AddFluentValidationAutoValidation();
         services.AddValidatorsFromAssemblyContaining<RegisterDtoValidator>();
 
+        services.Configure<AppSettings>(configuration.GetSection(AppSettings.SectionName));
         services.Configure<AdminSeedSettings>(configuration.GetSection(AdminSeedSettings.SectionName));
         services.Configure<GoogleAuthSettings>(configuration.GetSection(GoogleAuthSettings.SectionName));
         services.Configure<AwsSettings>(configuration.GetSection(AwsSettings.SectionName));
