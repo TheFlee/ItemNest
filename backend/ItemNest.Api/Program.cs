@@ -38,6 +38,7 @@ builder.Services.AddDatabase(builder.Configuration);
 builder.Services.AddApplicationServices(builder.Configuration);
 builder.Services.AddJwtAuthentication(builder.Configuration);
 builder.Services.AddAuthorization();
+builder.Services.AddAuthRateLimiting(builder.Configuration);
 builder.Services.AddSignalR();
 
 var app = builder.Build();
@@ -87,6 +88,7 @@ if (!app.Environment.IsProduction())
 app.UseCors("FrontendCorsPolicy");
 app.UseStaticFiles();
 
+app.UseRateLimiter();
 app.UseAuthentication();
 app.UseAuthorization();
 

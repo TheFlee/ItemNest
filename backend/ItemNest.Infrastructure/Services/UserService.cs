@@ -90,12 +90,25 @@ public class UserService : IUserService
             throw new InvalidOperationException($"Failed to update username. {errors}");
         }
 
+        // ChangeEmailAsync marks the address as confirmed, but nobody has proved they own it.
+        user.EmailConfirmed = false;
+        var confirmationResult = await _userManager.UpdateAsync(user);
+        if (!confirmationResult.Succeeded)
+        {
+            var errors = string.Join("; ", confirmationResult.Errors.Select(x => x.Description));
+            throw new InvalidOperationException($"Failed to update email. {errors}");
+        }
+
+        return await CreateAuthResponseAsync(user);
+    }
+
+    private async Task<AuthResponseDto> CreateAuthResponseAsync(AppUser user)
+    {
         var roles = await _userManager.GetRolesAsync(user);
-        var token = _jwtTokenService.GenerateToken(user, roles);
 
         return new AuthResponseDto
         {
-            Token = token,
+            Token = _jwtTokenService.GenerateToken(user, roles),
             UserId = user.Id,
             Email = user.Email ?? string.Empty,
             FullName = user.FullName,
@@ -104,7 +117,7 @@ public class UserService : IUserService
         };
     }
 
-    public async Task ChangePasswordAsync(Guid userId, ChangePasswordDto dto)
+    public async Task<AuthResponseDto> ChangePasswordAsync(Guid userId, ChangePasswordDto dto)
     {
         if (string.IsNullOrWhiteSpace(dto.CurrentPassword))
             throw new ArgumentException("Current password is required.");
@@ -130,6 +143,8 @@ public class UserService : IUserService
             var errors = string.Join("; ", result.Errors.Select(x => x.Description));
             throw new InvalidOperationException(errors);
         }
+
+        return await CreateAuthResponseAsync(user);
     }
 
     public async Task<IReadOnlyList<AdminUserDto>> GetAllForAdminAsync()

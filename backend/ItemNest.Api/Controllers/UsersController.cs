@@ -37,11 +37,11 @@ public class UsersController : ControllerBase
     }
 
     [HttpPut("me/password")]
-    public async Task<IActionResult> ChangeMyPassword([FromBody] ChangePasswordDto dto)
+    public async Task<ActionResult<AuthResponseDto>> ChangeMyPassword([FromBody] ChangePasswordDto dto)
     {
         var userId = GetCurrentUserId();
-        await _userService.ChangePasswordAsync(userId, dto);
-        return NoContent();
+        var response = await _userService.ChangePasswordAsync(userId, dto);
+        return Ok(response);
     }
 
     [HttpGet("admin")]

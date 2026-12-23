@@ -32,7 +32,8 @@ public class JwtTokenService : IJwtTokenService
             new Claim(ClaimTypes.NameIdentifier, user.Id.ToString()),
             new Claim(JwtRegisteredClaimNames.Email, user.Email ?? string.Empty),
             new Claim(JwtRegisteredClaimNames.UniqueName, user.UserName ?? string.Empty),
-            new Claim("fullName", user.FullName)
+            new Claim("fullName", user.FullName),
+            new Claim(SecurityStampClaim.Type, SecurityStampClaim.ValueFor(user))
         };
 
         if (roles is not null && roles.Count > 0)
