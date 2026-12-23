@@ -4,11 +4,13 @@ import GoogleLoginButton from "../../components/auth/GoogleLoginButton";
 import { useAuth } from "../../context/AuthContext";
 import { getApiErrorMessage } from "../../utils/error";
 import { useLangNavigate } from "../../hooks/useLangPath";
+import { useReturnPath } from "../../hooks/useReturnPath";
 import { LLink } from "../../components/common/LLink";
 
 export default function RegisterPage() {
   const { t } = useTranslation();
   const navigate = useLangNavigate();
+  const returnPath = useReturnPath();
   const { register, googleLogin } = useAuth();
 
   const [form, setForm] = useState({
@@ -34,7 +36,7 @@ export default function RegisterPage() {
 
     try {
       await register(form);
-      navigate("/dashboard");
+      navigate(returnPath, { replace: true });
     } catch (error: any) {
       setErrorMessage(getApiErrorMessage(error));
     } finally {
@@ -49,23 +51,22 @@ export default function RegisterPage() {
 
       try {
         await googleLogin(credential);
-        navigate("/dashboard");
+        navigate(returnPath, { replace: true });
       } catch (error: any) {
         setErrorMessage(getApiErrorMessage(error));
       } finally {
         setIsSubmitting(false);
       }
     },
-    [googleLogin, navigate]
+    [googleLogin, navigate, returnPath]
   );
 
   return (
     <div>
-      <div className="border-b border-[var(--border)] pb-5">
-        <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[var(--text-secondary)]">
-          {t("auth.register.badge")}
-        </p>
-        <h1 className="mt-2 text-2xl font-semibold tracking-tight text-[var(--text-primary)]">
+      <div>
+        <h1 className="text-3xl font-bold text-[var(--text-primary)]"
+          style={{ fontFamily: "var(--font-display)" }}
+       >
           {t("auth.register.title")}
         </h1>
         <p className="mt-2 text-sm leading-6 text-[var(--text-secondary)]">
@@ -82,7 +83,7 @@ export default function RegisterPage() {
 
         <div className="flex items-center gap-3">
           <div className="h-px flex-1 bg-[var(--border)]" />
-          <span className="text-xs font-medium uppercase tracking-[0.16em] text-[var(--text-secondary)]">
+          <span className="text-sm font-medium text-[var(--text-secondary)]">
             {t("auth.register.orRegisterWithEmail")}
           </span>
           <div className="h-px flex-1 bg-[var(--border)]" />
@@ -159,16 +160,16 @@ export default function RegisterPage() {
         <button
           type="submit"
           disabled={isSubmitting}
-          className="inline-flex w-full items-center justify-center rounded-xl bg-[var(--accent)] px-4 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-[var(--accent-hover)] disabled:cursor-not-allowed disabled:opacity-60"
+          className="inline-flex w-full items-center justify-center rounded-xl bg-[var(--accent)] px-4 py-2.5 text-sm font-semibold text-white hover:bg-[var(--accent-hover)] disabled:cursor-not-allowed disabled:opacity-60"
         >
           {isSubmitting ? t("auth.register.submitting") : t("auth.register.submit")}
         </button>
       </form>
 
-      <div className="mt-6 rounded-2xl border border-[var(--border)] bg-[var(--bg-surface)] px-4 py-4">
+      <div className="mt-6">
         <p className="text-sm text-[var(--text-secondary)]">
           {t("auth.register.alreadyHaveAccount")} {" "}
-          <LLink to="/login" className="font-semibold text-[var(--text-primary)] hover:underline">
+          <LLink to="/login" state={{ from: returnPath }} className="font-semibold text-[var(--text-primary)] hover:underline">
             {t("auth.register.login")}
           </LLink>
         </p>

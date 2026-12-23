@@ -1,12 +1,15 @@
 import { LLink } from "../../components/common/LLink";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { getMyFavorites, removeFavorite } from "../../api/favoriteApi";
+import ActionLink from "../../components/common/ActionLink";
+import PageHeader from "../../components/common/PageHeader";
 import PageState from "../../components/common/PageState";
 import PostCardSkeleton from "../../components/posts/PostCardSkeleton";
 import type { FavoriteItem } from "../../types/favorite";
 import { buildFileUrl } from "../../utils/api";
-import { formatDateTime } from "../../utils/format";
+import { formatDate } from "../../utils/format";
+import { getCategoryIcon, getCategoryLabel } from "../../utils/category";
 import { getApiErrorMessage } from "../../utils/error";
 import { useToast } from "../../context/ToastContext";
 
@@ -51,189 +54,71 @@ export default function FavoritesPage() {
     }
   }
 
-  const latestSavedAt = useMemo(() => {
-    if (!favorites.length) {
-      return "-";
-    }
-
-    return formatDateTime(favorites[0].createdAt);
-  }, [favorites]);
-
   if (isLoading) {
     return <PostCardSkeleton />;
   }
 
   if (errorMessage || favorites.length === 0) {
     return (
-      <PageState
-        isLoading={false}
-        errorMessage={errorMessage}
-        isEmpty={!errorMessage && favorites.length === 0}
-        emptyMessage={t("favoritesPage.empty")}
-      />
+      <div className="space-y-6">
+        <PageHeader title={t("favoritesPage.title")} />
+        <PageState
+          isLoading={false}
+          errorMessage={errorMessage}
+          isEmpty={!errorMessage && favorites.length === 0}
+          emptyMessage={t("favoritesPage.empty")}
+          action={<ActionLink to="/">{t("favoritesPage.actions.browsePosts")}</ActionLink>}
+        />
+      </div>
     );
   }
 
   return (
-    <div className="space-y-8">
-      <section className="rounded-2xl border border-[var(--border)] bg-[var(--bg-card)] px-6 py-6 shadow-sm sm:px-8 sm:py-7">
-        <div className="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
-          <div>
-            <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[var(--text-secondary)]">
-              {t("favoritesPage.badge")}
-            </p>
-            <h1 className="mt-2 flex items-center gap-2 text-3xl font-semibold tracking-tight text-[var(--text-primary)] sm:text-[2rem]">
-              <ion-icon name="heart-outline" style={{ fontSize: "32px" }} />
-              {t("favoritesPage.title")}
-            </h1>
-            <p className="mt-2 max-w-3xl text-sm leading-6 text-[var(--text-secondary)] sm:text-base">
-              {t("favoritesPage.description")}
-            </p>
-          </div>
+    <div className="space-y-6">
+      <PageHeader title={t("favoritesPage.title")} />
 
-          <div className="flex flex-wrap gap-3">
-            <LLink
-              to="/"
-              className="inline-flex items-center justify-center rounded-xl bg-[var(--accent)] px-4 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-[var(--accent-hover)]"
-            >
-              {t("favoritesPage.actions.browsePosts")}
-            </LLink>
-            <LLink
-              to="/dashboard"
-              className="inline-flex items-center justify-center rounded-xl border border-[var(--border)] bg-[var(--bg-card)] px-4 py-2.5 text-sm font-semibold text-[var(--text-primary)] hover:border-[var(--border)] hover:bg-[var(--bg-surface)]"
-            >
-              {t("favoritesPage.actions.backToDashboard")}
-            </LLink>
-          </div>
-        </div>
-
-        <div className="mt-6 grid gap-4 md:grid-cols-3">
-          <div className="rounded-2xl border border-[var(--border)] bg-[var(--bg-surface)] p-5">
-            <p className="text-sm font-medium text-[var(--text-secondary)]">
-              {t("favoritesPage.cards.savedPosts")}
-            </p>
-            <p className="mt-2 text-3xl font-semibold tracking-tight text-[var(--text-primary)]">
-              {favorites.length}
-            </p>
-            <p className="mt-3 text-sm leading-6 text-[var(--text-secondary)]">
-              {t("favoritesPage.cards.savedPostsDescription")}
-            </p>
-          </div>
-
-          <div className="rounded-2xl border border-[var(--border)] bg-[var(--bg-surface)] p-5">
-            <p className="text-sm font-medium text-[var(--text-secondary)]">
-              {t("favoritesPage.cards.latestSave")}
-            </p>
-            <p className="mt-2 text-lg font-semibold text-[var(--text-primary)]">{latestSavedAt}</p>
-            <p className="mt-3 text-sm leading-6 text-[var(--text-secondary)]">
-              {t("favoritesPage.cards.latestSaveDescription")}
-            </p>
-          </div>
-
-          <div className="rounded-2xl border border-[var(--border)] bg-[var(--bg-surface)] p-5">
-            <p className="text-sm font-medium text-[var(--text-secondary)]">
-              {t("favoritesPage.cards.useCase")}
-            </p>
-            <p className="mt-2 text-lg font-semibold text-[var(--text-primary)]">
-              {t("favoritesPage.cards.useCaseValue")}
-            </p>
-            <p className="mt-3 text-sm leading-6 text-[var(--text-secondary)]">
-              {t("favoritesPage.cards.useCaseDescription")}
-            </p>
-          </div>
-        </div>
-      </section>
-
-      <section className="flex flex-col gap-2">
-        <h2 className="text-xl font-semibold tracking-tight text-[var(--text-primary)]">
-          {t("favoritesPage.list.title")}
-        </h2>
-        <p className="text-sm text-[var(--text-secondary)]">
-          {t("favoritesPage.list.description")}
-        </p>
-      </section>
-
-      <section className="grid gap-4">
+      <ul className="grid gap-x-6 gap-y-10 sm:grid-cols-2 lg:grid-cols-3">
         {favorites.map((favorite) => (
-          <article
-            key={favorite.id}
-            className="overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--bg-card)] shadow-sm"
-          >
-            <div className="flex flex-col lg:flex-row">
-              <div className="h-52 w-full shrink-0 overflow-hidden bg-[var(--bg-surface)] lg:h-auto lg:w-72">
-                {favorite.firstImageUrl ? (
-                  <img
-                    src={buildFileUrl(favorite.firstImageUrl)}
-                    alt={favorite.title}
-                    className="h-full w-full object-cover"
-                  />
-                ) : (
-                  <div className="flex h-full min-h-52 items-center justify-center text-sm text-[var(--text-secondary)]">
-                    {t("common.noImage")}
-                  </div>
-                )}
-              </div>
-
-              <div className="flex flex-1 flex-col justify-between p-6">
-                <div>
-                  <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-                    <div>
-                      <h2 className="text-2xl font-semibold tracking-tight text-[var(--text-primary)]">
-                        {favorite.title}
-                      </h2>
-                      <p className="mt-2 text-sm leading-6 text-[var(--text-secondary)]">
-                        {t("favoritesPage.list.cardDescription")}
-                      </p>
-                    </div>
-
-                    <span className="inline-flex rounded-full bg-amber-100 px-3 py-1 text-sm font-medium text-amber-700">
-                      {t("favoritesPage.list.savedBadge")}
-                    </span>
-                  </div>
-
-                  <div className="mt-5 grid gap-3 rounded-2xl border border-[var(--border)] bg-[var(--bg-surface)] p-4 text-sm md:grid-cols-2">
-                    <div>
-                      <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[var(--text-secondary)]">
-                        {t("favoritesPage.list.category")}
-                      </p>
-                      <p className="mt-1 font-medium text-[var(--text-primary)]">{favorite.categoryName}</p>
-                    </div>
-
-                    <div>
-                      <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[var(--text-secondary)]">
-                        {t("favoritesPage.list.savedAt")}
-                      </p>
-                      <p className="mt-1 font-medium text-[var(--text-primary)]">
-                        {formatDateTime(favorite.createdAt)}
-                      </p>
-                    </div>
-                  </div>
-                </div>
-
-                <div className="mt-6 flex flex-wrap gap-3">
-                  <LLink
-                    to={`/posts/${favorite.itemPostSlug}`}
-                    className="inline-flex items-center justify-center rounded-xl bg-[var(--accent)] px-4 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-[var(--accent-hover)]"
-                  >
-                    {t("favoritesPage.actions.viewPost")}
-                  </LLink>
-
-                  <button
-                    type="button"
-                    onClick={() => void handleRemove(favorite.itemPostId)}
-                    disabled={removingPostId === favorite.itemPostId}
-                    className="inline-flex items-center justify-center rounded-xl border border-red-200 bg-[var(--bg-card)] px-4 py-2.5 text-sm font-semibold text-red-700 hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-60"
-                  >
-                    {removingPostId === favorite.itemPostId
-                      ? t("favoritesPage.actions.removing")
-                      : t("favoritesPage.actions.removeFavorite")}
-                  </button>
-                </div>
-              </div>
+          <li key={favorite.id} className="group relative">
+            <div className="flex aspect-[4/3] items-center justify-center overflow-hidden rounded-2xl bg-[var(--bg-surface)] text-[var(--text-secondary)]">
+              {favorite.firstImageUrl ? (
+                <img
+                  src={buildFileUrl(favorite.firstImageUrl)}
+                  alt=""
+                  loading="lazy"
+                  className="h-full w-full object-cover transition-opacity duration-200 group-hover:opacity-90"
+                />
+              ) : (
+                <ion-icon name={getCategoryIcon(favorite.categoryName)} style={{ fontSize: "40px" }} />
+              )}
             </div>
-          </article>
+
+            <button
+              type="button"
+              onClick={() => void handleRemove(favorite.itemPostId)}
+              disabled={removingPostId === favorite.itemPostId}
+              aria-label={`${t("favoritesPage.actions.removeFavorite")}: ${favorite.title}`}
+              title={t("favoritesPage.actions.removeFavorite")}
+              className="absolute right-3 top-3 z-10 flex h-10 w-10 items-center justify-center rounded-full bg-white text-[var(--accent)] hover:bg-[var(--bg-surface)] disabled:opacity-60"
+            >
+              <ion-icon name="heart" style={{ fontSize: "20px" }} />
+            </button>
+
+            <h2 className="mt-3 line-clamp-2 font-semibold leading-snug text-[var(--text-primary)]">
+              <LLink
+                to={`/posts/${favorite.itemPostSlug}`}
+                className="after:absolute after:inset-0 after:rounded-2xl group-hover:underline focus-visible:shadow-none focus-visible:after:outline-2 focus-visible:after:outline-offset-4 focus-visible:after:outline-[var(--accent)]"
+              >
+                {favorite.title}
+              </LLink>
+            </h2>
+            <p className="mt-1.5 text-sm text-[var(--text-secondary)]">{getCategoryLabel(favorite.categoryName)}</p>
+            <p className="text-sm text-[var(--text-secondary)]">
+              {t("favoritesPage.savedAt", { date: formatDate(favorite.createdAt) })}
+            </p>
+          </li>
         ))}
-      </section>
+      </ul>
     </div>
   );
 }

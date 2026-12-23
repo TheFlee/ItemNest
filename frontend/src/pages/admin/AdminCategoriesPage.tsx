@@ -1,5 +1,4 @@
 import { useEffect, useState } from "react";
-import { LLink } from "../../components/common/LLink";
 import { useTranslation } from "react-i18next";
 import {
   getCategories,
@@ -7,6 +6,7 @@ import {
   updateCategory,
   deleteCategory,
 } from "../../api/categoryApi";
+import PageHeader from "../../components/common/PageHeader";
 import PageState from "../../components/common/PageState";
 import { useToast } from "../../context/ToastContext";
 import type { Category } from "../../types/category";
@@ -89,41 +89,10 @@ export default function AdminCategoriesPage() {
 
   return (
     <div className="space-y-8">
-      {/* Header */}
-      <section className="rounded-2xl border border-[var(--border)] bg-[var(--bg-card)] px-6 py-6 shadow-sm sm:px-8 sm:py-7">
-        <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
-          <div>
-            <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[var(--text-secondary)]">
-              {t("adminPages.categories.badge")}
-            </p>
-            <h1 className="mt-2 text-2xl font-semibold tracking-tight text-[var(--text-primary)]" style={{ fontFamily: "var(--font-display)" }}>
-              {t("adminPages.categories.title")}
-            </h1>
-            <p className="mt-2 text-sm leading-6 text-[var(--text-secondary)]">
-              {t("adminPages.categories.description")}
-            </p>
-          </div>
-          <LLink
-            to="/admin/dashboard"
-            className="inline-flex shrink-0 items-center gap-1.5 rounded-xl border border-[var(--border)] bg-[var(--bg-card)] px-4 py-2.5 text-sm font-semibold text-[var(--text-primary)] hover:bg-[var(--bg-surface)]"
-          >
-            <ion-icon name="arrow-back-outline" style={{ fontSize: "14px" }} />
-            {t("adminPages.categories.backToDashboard")}
-          </LLink>
-        </div>
-
-        <div className="mt-5 rounded-2xl border border-[var(--border)] bg-[var(--bg-surface)] px-4 py-4">
-          <p className="text-sm font-medium text-[var(--text-secondary)]">
-            {t("adminPages.categories.totalCategories")}
-          </p>
-          <p className="mt-1 text-2xl font-semibold tracking-tight text-[var(--text-primary)]">
-            {categories.length}
-          </p>
-        </div>
-      </section>
+      <PageHeader title={t("adminPages.categories.title")} description={t("adminPages.categories.description")} />
 
       {/* Table */}
-      <section className="rounded-2xl border border-[var(--border)] bg-[var(--bg-card)] shadow-sm overflow-hidden">
+      <section className="rounded-2xl border border-[var(--border)] bg-[var(--bg-card)] overflow-hidden">
         <PageState
           isLoading={isLoading}
           errorMessage={errorMessage}
@@ -136,13 +105,13 @@ export default function AdminCategoriesPage() {
             <table className="w-full text-sm">
               <thead>
                 <tr className="border-b border-[var(--border)] bg-[var(--bg-surface)]">
-                  <th className="px-5 py-3 text-left text-xs font-semibold uppercase tracking-[0.14em] text-[var(--text-secondary)]">
+                  <th className="px-5 py-3 text-left text-sm font-medium text-[var(--text-secondary)]">
                     {t("adminPages.categories.tableId")}
                   </th>
-                  <th className="px-5 py-3 text-left text-xs font-semibold uppercase tracking-[0.14em] text-[var(--text-secondary)]">
+                  <th className="px-5 py-3 text-left text-sm font-medium text-[var(--text-secondary)]">
                     {t("adminPages.categories.tableName")}
                   </th>
-                  <th className="px-5 py-3 text-right text-xs font-semibold uppercase tracking-[0.14em] text-[var(--text-secondary)]">
+                  <th className="px-5 py-3 text-right text-sm font-medium text-[var(--text-secondary)]">
                     {t("adminPages.categories.tableActions")}
                   </th>
                 </tr>

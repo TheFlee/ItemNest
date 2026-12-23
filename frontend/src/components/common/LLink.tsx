@@ -1,4 +1,5 @@
 import { Link, NavLink, Navigate, useParams, type LinkProps, type NavLinkProps, type NavigateProps } from "react-router-dom";
+import { withLang } from "../../hooks/useLangPath";
 
 type LLinkProps = Omit<LinkProps, "to"> & { to: string };
 type LNavLinkProps = Omit<NavLinkProps, "to"> & { to: string };
@@ -11,15 +12,15 @@ function useLang() {
 
 export function LLink({ to, ...props }: LLinkProps) {
   const lang = useLang();
-  return <Link to={`/${lang}${to}`} {...props} />;
+  return <Link to={withLang(lang, to)} {...props} />;
 }
 
 export function LNavLink({ to, ...props }: LNavLinkProps) {
   const lang = useLang();
-  return <NavLink to={`/${lang}${to}`} {...props} />;
+  return <NavLink to={withLang(lang, to)} {...props} />;
 }
 
 export function LNavigate({ to, ...props }: LNavigateProps) {
   const lang = useLang();
-  return <Navigate to={`/${lang}${to}`} {...props} />;
+  return <Navigate to={withLang(lang, to)} {...props} />;
 }

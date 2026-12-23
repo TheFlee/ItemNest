@@ -1,5 +1,5 @@
 import { useEffect } from "react";
-import { Navigate, Outlet, useParams } from "react-router-dom";
+import { Navigate, Outlet, useLocation, useParams } from "react-router-dom";
 import i18n from "../i18n";
 
 const SUPPORTED_LANGS = ["en", "az"] as const;
@@ -11,6 +11,7 @@ function isSupportedLang(lang: string): lang is SupportedLang {
 
 export default function LocaleLayout() {
   const { lang } = useParams<{ lang: string }>();
+  const { pathname, search } = useLocation();
 
   useEffect(() => {
     if (lang && isSupportedLang(lang) && i18n.resolvedLanguage !== lang) {
@@ -19,7 +20,8 @@ export default function LocaleLayout() {
   }, [lang]);
 
   if (!lang || !isSupportedLang(lang)) {
-    return <Navigate to="/en" replace />;
+    const preferred = i18n.resolvedLanguage === "az" ? "az" : "en";
+    return <Navigate to={`/${preferred}${pathname}${search}`} replace />;
   }
 
   return <Outlet />;

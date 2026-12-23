@@ -32,57 +32,34 @@ export default function PostImageGallery({ title, images }: PostImageGalleryProp
     };
   }, [isLightboxOpen]);
 
-  if (!images.length) {
-    return (
-      <div className="flex h-full min-h-[340px] flex-col items-center justify-center gap-3 bg-[var(--bg-surface)]">
-        <ion-icon name="image-outline" style={{ fontSize: "44px", color: "var(--border)" }} />
-        <p className="text-sm text-[var(--text-secondary)]">{t("postImageGallery.noImages")}</p>
-      </div>
-    );
-  }
+  if (!images.length) return null;
 
   return (
     <>
-      <div className="flex h-full flex-col">
-        {/* Main image */}
+      <div>
         <button
           type="button"
           onClick={() => setIsLightboxOpen(true)}
-          className="group relative block min-h-[340px] flex-1 overflow-hidden bg-[var(--bg-surface)] text-left"
+          aria-label={t("postImageGallery.hint")}
+          className="block aspect-[4/3] w-full cursor-zoom-in overflow-hidden rounded-2xl bg-[var(--bg-surface)]"
         >
-          <img
-            src={buildFileUrl(selectedImageUrl)}
-            alt={title}
-            className="h-full w-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.04]"
-          />
-          <div className="absolute inset-0 flex items-end justify-end p-4 opacity-0 transition-opacity duration-200 group-hover:opacity-100">
-            <span className="flex items-center gap-1.5 rounded-full bg-black/55 px-3 py-1.5 text-[11px] font-semibold text-white backdrop-blur-sm">
-              <ion-icon name="expand-outline" style={{ fontSize: "12px" }} />
-              {t("postImageGallery.hint")}
-            </span>
-          </div>
+          <img src={buildFileUrl(selectedImageUrl)} alt={title} className="h-full w-full object-cover" />
         </button>
 
-        {/* Thumbnails */}
         {images.length > 1 && (
-          <div className="flex gap-2 border-t border-[var(--border)] p-3">
-            {images.map((image) => {
-              const active = image.imageUrl === selectedImageUrl;
-              return (
-                <button
-                  key={image.id}
-                  type="button"
-                  onClick={() => setSelectedImageUrl(image.imageUrl)}
-                  className={`h-14 w-14 flex-shrink-0 overflow-hidden rounded-md border-2 transition-all duration-150 ${
-                    active
-                      ? "border-[var(--accent)] opacity-100"
-                      : "border-transparent opacity-60 hover:opacity-90"
-                  }`}
-                >
-                  <img src={buildFileUrl(image.imageUrl)} alt="" className="h-full w-full object-cover" />
-                </button>
-              );
-            })}
+          <div className="mt-3 flex flex-wrap gap-3">
+            {images.map((image, index) => (
+              <button
+                key={image.id}
+                type="button"
+                onClick={() => setSelectedImageUrl(image.imageUrl)}
+                aria-label={t("postImageManager.imageLabel", { index: index + 1 })}
+                aria-pressed={image.imageUrl === selectedImageUrl}
+                className="h-16 w-20 overflow-hidden rounded-lg opacity-70 hover:opacity-100 aria-pressed:opacity-100 aria-pressed:outline-2 aria-pressed:outline-offset-2 aria-pressed:outline-[var(--text-primary)]"
+              >
+                <img src={buildFileUrl(image.imageUrl)} alt="" className="h-full w-full object-cover" />
+              </button>
+            ))}
           </div>
         )}
       </div>

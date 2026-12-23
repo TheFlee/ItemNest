@@ -1,15 +1,18 @@
 import { useEffect, useMemo, useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { getCategories } from "../../api/categoryApi";
 import { uploadImages } from "../../api/itemImageApi";
 import { createPost } from "../../api/itemPostApi";
+import PageHeader from "../../components/common/PageHeader";
 import ImagePicker from "../../components/forms/ImagePicker";
 import FormInput from "../../components/forms/FormInput";
 import FormSelect from "../../components/forms/FormSelect";
 import FormTextarea from "../../components/forms/FormTextarea";
 import type { Category } from "../../types/category";
+import { getCategoryLabel } from "../../utils/category";
 import { getApiErrorMessage } from "../../utils/error";
-import { getItemColorOptions, getPostTypeOptions } from "../../utils/options";
+import { getItemColorOptions } from "../../utils/options";
 import { useToast } from "../../context/ToastContext";
 import { useLangNavigate } from "../../hooks/useLangPath";
 import { LLink } from "../../components/common/LLink";
@@ -24,6 +27,11 @@ interface CreatePostFormState {
   categoryId: string;
 }
 
+const POST_TYPES = [
+  { value: "0", name: "lost", icon: "help-circle-outline", color: "var(--accent)" },
+  { value: "1", name: "found", icon: "hand-left-outline", color: "var(--success)" },
+];
+
 const MAX_IMAGE_COUNT = 5;
 const MAX_FILE_SIZE_MB = 5;
 
@@ -31,6 +39,7 @@ export default function CreatePostPage() {
   const { t } = useTranslation();
   const navigate = useLangNavigate();
   const { show } = useToast();
+  const [searchParams] = useSearchParams();
 
   const [categories, setCategories] = useState<Category[]>([]);
   const [selectedFiles, setSelectedFiles] = useState<File[]>([]);
@@ -41,7 +50,7 @@ export default function CreatePostPage() {
   const [form, setForm] = useState<CreatePostFormState>({
     title: "",
     description: "",
-    type: "",
+    type: POST_TYPES.find((type) => type.name === searchParams.get("type"))?.value ?? "",
     color: "",
     location: "",
     eventDate: "",
@@ -66,16 +75,15 @@ export default function CreatePostPage() {
     void loadCategories();
   }, []);
 
-  const postTypeOptions = useMemo(() => getPostTypeOptions(), [t]);
   const itemColorOptions = useMemo(() => getItemColorOptions(), [t]);
 
   const categoryOptions = useMemo(
     () =>
       categories.map((category) => ({
-        label: category.name,
+        label: getCategoryLabel(category.name),
         value: category.id,
       })),
-    [categories]
+    [categories, t]
   );
 
   function updateField<K extends keyof CreatePostFormState>(
@@ -192,7 +200,7 @@ export default function CreatePostPage() {
 
   if (isLoadingCategories) {
     return (
-      <div className="rounded-2xl border border-[var(--border)] bg-[var(--bg-card)] px-6 py-10 text-center shadow-sm">
+      <div className="rounded-2xl border border-[var(--border)] bg-[var(--bg-card)] px-6 py-10 text-center">
         <p className="text-base font-medium text-[var(--text-primary)]">{t("createPostPage.loadingTitle")}</p>
         <p className="mt-2 text-sm text-[var(--text-secondary)]">{t("createPostPage.loadingSubtitle")}</p>
       </div>
@@ -200,169 +208,111 @@ export default function CreatePostPage() {
   }
 
   return (
-    <div className="mx-auto max-w-5xl space-y-8">
-      <div>
-        <LLink
-          to="/dashboard"
-          className="text-sm font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
-        >
-          {t("createPostPage.backToDashboard")}
-        </LLink>
-      </div>
+    <div className="mx-auto max-w-3xl space-y-6">
+      <PageHeader title={t("createPostPage.title")} />
 
-      <section className="rounded-2xl border border-[var(--border)] bg-[var(--bg-card)] px-6 py-6 shadow-sm sm:px-8 sm:py-7">
-        <div className="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
-          <div>
-            <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[var(--text-secondary)]">
-              {t("createPostPage.badge")}
-            </p>
-            <h1 className="mt-2 text-3xl font-semibold tracking-tight text-[var(--text-primary)] sm:text-[2rem]">
-              {t("createPostPage.title")}
-            </h1>
-            <p className="mt-2 max-w-3xl text-sm leading-6 text-[var(--text-secondary)] sm:text-base">
-              {t("createPostPage.description")}
-            </p>
-          </div>
+      <fieldset>
+        <legend className="sr-only">{t("createPostPage.form.postType")}</legend>
+        <div className="grid gap-3 sm:grid-cols-2 sm:gap-4">
+          {POST_TYPES.map((type) => {
+            const isChosen = form.type === type.value;
 
-          <div className="grid gap-3 sm:grid-cols-3">
-            <div className="rounded-2xl border border-[var(--border)] bg-[var(--bg-surface)] px-4 py-4">
-              <p className="text-sm font-medium text-[var(--text-secondary)]">{t("createPostPage.cards.postTypes")}</p>
-              <p className="mt-2 text-lg font-semibold text-[var(--text-primary)]">
-                {t("createPostPage.cards.postTypesValue")}
-              </p>
-            </div>
-
-            <div className="rounded-2xl border border-[var(--border)] bg-[var(--bg-surface)] px-4 py-4">
-              <p className="text-sm font-medium text-[var(--text-secondary)]">{t("createPostPage.cards.images")}</p>
-              <p className="mt-2 text-lg font-semibold text-[var(--text-primary)]">
-                {t("createPostPage.cards.imagesValue", { count: MAX_IMAGE_COUNT })}
-              </p>
-            </div>
-
-            <div className="rounded-2xl border border-[var(--border)] bg-[var(--bg-surface)] px-4 py-4">
-              <p className="text-sm font-medium text-[var(--text-secondary)]">{t("createPostPage.cards.maxSize")}</p>
-              <p className="mt-2 text-lg font-semibold text-[var(--text-primary)]">
-                {t("createPostPage.cards.maxSizeValue", { size: MAX_FILE_SIZE_MB })}
-              </p>
-            </div>
-          </div>
+            return (
+              <label
+                key={type.name}
+                className="flex cursor-pointer items-center gap-4 rounded-2xl border-2 bg-[var(--bg-card)] p-5 transition hover:shadow-sm has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-[var(--accent)]"
+                style={{ borderColor: isChosen ? type.color : "var(--border)" }}
+              >
+                <input
+                  type="radio"
+                  name="post-type"
+                  value={type.value}
+                  checked={isChosen}
+                  onChange={() => updateField("type", type.value)}
+                  className="sr-only"
+                />
+                <span
+                  className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-[var(--bg-surface)]"
+                  style={{ color: type.color }}
+                >
+                  <ion-icon name={type.icon} style={{ fontSize: "26px" }} />
+                </span>
+                <span>
+                  <span className="block text-lg font-semibold text-[var(--text-primary)]">
+                    {t(`createPostPage.choice.${type.name}`)}
+                  </span>
+                  <span className="mt-0.5 block text-sm text-[var(--text-secondary)]">
+                    {t(`createPostPage.choice.${type.name}Hint`)}
+                  </span>
+                </span>
+              </label>
+            );
+          })}
         </div>
-      </section>
+      </fieldset>
 
-      <form onSubmit={handleSubmit} className="grid gap-6 xl:grid-cols-[1.15fr_0.85fr]">
-        <section className="rounded-2xl border border-[var(--border)] bg-[var(--bg-card)] p-6 shadow-sm sm:p-7">
-          <div className="border-b border-[var(--border)] pb-5">
-            <h2 className="text-xl font-semibold tracking-tight text-[var(--text-primary)]">
-              {t("createPostPage.section.postInfo")}
-            </h2>
-            <p className="mt-1 text-sm text-[var(--text-secondary)]">
-              {t("createPostPage.section.postInfoSubtitle")}
-            </p>
-          </div>
+      {form.type !== "" && (
+        <form onSubmit={handleSubmit}>
+          <section className="rounded-2xl border border-[var(--border)] bg-[var(--bg-card)] p-5 sm:p-8">
+            <div className="grid gap-5 md:grid-cols-2">
+              <div className="md:col-span-2">
+                <FormInput
+                  label={t("createPostPage.form.title")}
+                  value={form.title}
+                  onChange={(value) => updateField("title", value)}
+                  placeholder={t("createPostPage.form.titlePlaceholder")}
+                  required
+                  icon="create-outline"
+                />
+              </div>
 
-          <div className="mt-6 grid gap-5 md:grid-cols-2">
-            <div className="md:col-span-2">
-              <FormInput
-                label={t("createPostPage.form.title")}
-                value={form.title}
-                onChange={(value) => updateField("title", value)}
-                placeholder={t("createPostPage.form.titlePlaceholder")}
-                required
-                icon="create-outline"
-              />
-            </div>
+              <div className="md:col-span-2">
+                <FormTextarea
+                  label={t("createPostPage.form.description")}
+                  value={form.description}
+                  onChange={(value) => updateField("description", value)}
+                  placeholder={t("createPostPage.form.descriptionPlaceholder")}
+                  required
+                  rows={6}
+                />
+              </div>
 
-            <div className="md:col-span-2">
-              <FormTextarea
-                label={t("createPostPage.form.description")}
-                value={form.description}
-                onChange={(value) => updateField("description", value)}
-                placeholder={t("createPostPage.form.descriptionPlaceholder")}
-                required
-                rows={6}
-              />
-            </div>
-
-            <FormSelect
-              label={t("createPostPage.form.postType")}
-              value={form.type}
-              onChange={(value) => updateField("type", value)}
-              options={postTypeOptions}
-              placeholder={t("common.allTypes")}
-              required
-            />
-
-            <FormSelect
-              label={t("createPostPage.form.color")}
-              value={form.color}
-              onChange={(value) => updateField("color", value)}
-              options={itemColorOptions}
-              placeholder={t("common.allColors")}
-              required
-            />
-
-            <FormInput
-              label={t("createPostPage.form.location")}
-              value={form.location}
-              onChange={(value) => updateField("location", value)}
-              placeholder={t("createPostPage.form.locationPlaceholder")}
-              required
-              icon="location-outline"
-            />
-
-            <FormInput
-              label={t("createPostPage.form.eventDate")}
-              type="datetime-local"
-              value={form.eventDate}
-              onChange={(value) => updateField("eventDate", value)}
-              required
-            />
-
-            <div className="md:col-span-2">
               <FormSelect
-                label={t("createPostPage.form.category")}
-                value={form.categoryId}
-                onChange={(value) => updateField("categoryId", value)}
-                options={categoryOptions}
-                placeholder={t("common.allCategories")}
+                label={t("createPostPage.form.color")}
+                value={form.color}
+                onChange={(value) => updateField("color", value)}
+                options={itemColorOptions}
+                placeholder={t("common.chooseColor")}
                 required
               />
-            </div>
-          </div>
 
-          {errorMessage && (
-            <div className="mt-6 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
-              {errorMessage}
-            </div>
-          )}
+              <FormInput
+                label={t("createPostPage.form.location")}
+                value={form.location}
+                onChange={(value) => updateField("location", value)}
+                placeholder={t("createPostPage.form.locationPlaceholder")}
+                required
+                icon="location-outline"
+              />
 
-          <div className="mt-6 flex flex-wrap gap-3 border-t border-[var(--border)] pt-6">
-            <button
-              type="submit"
-              disabled={isSubmitting}
-              className="inline-flex items-center justify-center rounded-xl bg-[var(--accent)] px-4 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-[var(--accent-hover)] disabled:cursor-not-allowed disabled:opacity-60"
-            >
-              {isSubmitting ? t("createPostPage.submitting") : t("createPostPage.submit")}
-            </button>
+              <FormInput
+                label={t("createPostPage.form.eventDate")}
+                type="datetime-local"
+                value={form.eventDate}
+                onChange={(value) => updateField("eventDate", value)}
+                required
+              />
 
-            <LLink
-              to="/dashboard"
-              className="inline-flex items-center justify-center rounded-xl border border-[var(--border)] bg-[var(--bg-card)] px-4 py-2.5 text-sm font-semibold text-[var(--text-primary)] hover:border-[var(--border)] hover:bg-[var(--bg-surface)]"
-            >
-              {t("createPostPage.cancel")}
-            </LLink>
-          </div>
-        </section>
-
-        <div className="space-y-6">
-          <section className="rounded-2xl border border-[var(--border)] bg-[var(--bg-card)] p-6 shadow-sm sm:p-7">
-            <div className="border-b border-[var(--border)] pb-5">
-              <h2 className="text-xl font-semibold tracking-tight text-[var(--text-primary)]">
-                {t("createPostPage.section.images")}
-              </h2>
-              <p className="mt-1 text-sm text-[var(--text-secondary)]">
-                {t("createPostPage.section.imagesSubtitle")}
-              </p>
+              <div>
+                <FormSelect
+                  label={t("createPostPage.form.category")}
+                  value={form.categoryId}
+                  onChange={(value) => updateField("categoryId", value)}
+                  options={categoryOptions}
+                  placeholder={t("common.chooseCategory")}
+                  required
+                />
+              </div>
             </div>
 
             <div className="mt-6">
@@ -371,22 +321,35 @@ export default function CreatePostPage() {
                 onAddFiles={handleAddFiles}
                 onRemoveFile={handleRemoveFile}
                 maxFiles={MAX_IMAGE_COUNT}
+                hint={t("createPostPage.section.imagesSubtitle", { size: MAX_FILE_SIZE_MB })}
               />
             </div>
-          </section>
 
-          <section className="rounded-2xl border border-[var(--border)] bg-[var(--bg-card)] p-6 shadow-sm">
-            <h2 className="text-lg font-semibold tracking-tight text-[var(--text-primary)]">
-              {t("createPostPage.section.notes")}
-            </h2>
-            <div className="mt-4 space-y-3 text-sm leading-6 text-[var(--text-secondary)]">
-              <p>{t("createPostPage.section.note1")}</p>
-              <p>{t("createPostPage.section.note2")}</p>
-              <p>{t("createPostPage.section.note3")}</p>
+            {errorMessage && (
+              <div className="mt-6 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+                {errorMessage}
+              </div>
+            )}
+
+            <div className="mt-6 flex flex-wrap gap-3 border-t border-[var(--border)] pt-6">
+              <button
+                type="submit"
+                disabled={isSubmitting}
+                className="inline-flex items-center justify-center rounded-xl bg-[var(--accent)] px-4 py-2.5 text-sm font-semibold text-white hover:bg-[var(--accent-hover)] disabled:cursor-not-allowed disabled:opacity-60"
+              >
+                {isSubmitting ? t("createPostPage.submitting") : t("createPostPage.submit")}
+              </button>
+
+              <LLink
+                to="/my-posts"
+                className="inline-flex items-center justify-center rounded-xl border border-[var(--border)] bg-[var(--bg-card)] px-4 py-2.5 text-sm font-semibold text-[var(--text-primary)] hover:border-[var(--border)] hover:bg-[var(--bg-surface)]"
+              >
+                {t("createPostPage.cancel")}
+              </LLink>
             </div>
           </section>
-        </div>
-      </form>
+        </form>
+      )}
     </div>
   );
 }

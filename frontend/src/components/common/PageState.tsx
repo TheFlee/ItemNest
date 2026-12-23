@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 
 interface PageStateProps {
@@ -5,14 +6,16 @@ interface PageStateProps {
   errorMessage?: string;
   emptyMessage?: string;
   isEmpty?: boolean;
+  /** Next step offered when there is nothing to show. */
+  action?: ReactNode;
 }
 
-export default function PageState({ isLoading, errorMessage, emptyMessage, isEmpty }: PageStateProps) {
+export default function PageState({ isLoading, errorMessage, emptyMessage, isEmpty, action }: PageStateProps) {
   const { t } = useTranslation();
 
   if (isLoading) {
     return (
-      <div className="flex min-h-48 flex-col items-center justify-center rounded-2xl border border-[var(--border)] bg-[var(--bg-card)] px-6 py-10 text-center shadow-sm">
+      <div className="flex min-h-48 flex-col items-center justify-center rounded-2xl border border-[var(--border)] bg-[var(--bg-card)] px-6 py-10 text-center">
         <div className="h-8 w-8 animate-spin rounded-full border-2 border-[var(--border)] border-t-[var(--accent)]" />
         <p className="mt-4 text-base font-medium text-[var(--text-primary)]">{t("common.loading")}</p>
         <p className="mt-1 text-sm text-[var(--text-secondary)]">{t("pageState.loadingDescription")}</p>
@@ -34,16 +37,14 @@ export default function PageState({ isLoading, errorMessage, emptyMessage, isEmp
 
   if (isEmpty) {
     return (
-      <div className="flex flex-col items-center justify-center rounded-2xl border border-[var(--border)] bg-[var(--bg-card)] px-6 py-12 text-center shadow-sm">
+      <div className="flex flex-col items-center justify-center rounded-2xl border border-[var(--border)] bg-[var(--bg-card)] px-6 py-12 text-center">
         <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-[var(--bg-surface)] text-[var(--text-secondary)]">
           <ion-icon name="search-outline" style={{ fontSize: "24px" }} />
         </div>
-        <p className="mt-4 text-base font-semibold text-[var(--text-primary)]">
-          {t("common.noDataFoundTitle")}
-        </p>
-        <p className="mt-2 max-w-sm text-sm leading-6 text-[var(--text-secondary)]">
+        <p className="mt-4 max-w-md text-base font-semibold text-[var(--text-primary)]">
           {emptyMessage ?? t("common.noDataFound")}
         </p>
+        {action && <div className="mt-5">{action}</div>}
       </div>
     );
   }

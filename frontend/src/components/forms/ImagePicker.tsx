@@ -6,6 +6,7 @@ interface ImagePickerProps {
   onAddFiles: (files: File[]) => void;
   onRemoveFile: (index: number) => void;
   maxFiles?: number;
+  hint?: string;
 }
 
 export default function ImagePicker({
@@ -13,6 +14,7 @@ export default function ImagePicker({
   onAddFiles,
   onRemoveFile,
   maxFiles = 5,
+  hint,
 }: ImagePickerProps) {
   const { t } = useTranslation();
 
@@ -37,77 +39,35 @@ export default function ImagePicker({
   const atLimit = files.length >= maxFiles;
 
   return (
-    <div className="space-y-4">
-      <label className="block text-sm font-medium text-[var(--text-primary)]">
-        {t("imagePicker.label")}
-      </label>
+    <div>
+      <p className="text-sm font-medium text-[var(--text-primary)]">{t("imagePicker.label")}</p>
+      {hint && <p className="mt-0.5 text-sm text-[var(--text-secondary)]">{hint}</p>}
 
-      <div className="rounded-2xl border border-dashed border-[var(--border)] bg-[var(--bg-surface)] p-5">
-        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-          <div>
-            <p className="text-sm font-semibold text-[var(--text-primary)]">
-              {t("imagePicker.uploadLabel", { max: maxFiles })}
-            </p>
-            <p className="mt-1 text-sm text-[var(--text-secondary)]">
-              {t("imagePicker.formatsNote")}
-            </p>
-          </div>
+      <ul className="mt-3 flex flex-wrap gap-3">
+        {files.map((file, index) => (
+          <li key={`${file.name}-${index}`} className="relative h-24 w-32">
+            <img src={previewUrls[index]} alt={file.name} className="h-full w-full rounded-xl object-cover" />
+            <button
+              type="button"
+              onClick={() => onRemoveFile(index)}
+              aria-label={`${t("imagePicker.remove")}: ${file.name}`}
+              className="absolute right-1.5 top-1.5 flex h-7 w-7 items-center justify-center rounded-lg bg-white text-[var(--text-primary)] hover:text-red-700"
+            >
+              <ion-icon name="trash-outline" style={{ fontSize: "15px" }} />
+            </button>
+          </li>
+        ))}
 
-          <label
-            className={`inline-flex cursor-pointer items-center justify-center rounded-xl px-4 py-2.5 text-sm font-semibold text-white transition ${
-              atLimit
-                ? "bg-[var(--text-secondary)] opacity-60 cursor-not-allowed"
-                : "bg-[var(--accent)] hover:bg-[var(--accent-hover)]"
-            }`}
-          >
-            {t("imagePicker.selectButton")}
-            <input
-              type="file"
-              accept="image/*"
-              multiple
-              className="hidden"
-              onChange={handleFileChange}
-              disabled={atLimit}
-            />
-          </label>
-        </div>
-
-        {files.length > 0 ? (
-          <div className="mt-5 grid gap-4 sm:grid-cols-2">
-            {files.map((file, index) => (
-              <div
-                key={`${file.name}-${index}`}
-                className="overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--bg-card)]"
-              >
-                <img
-                  src={previewUrls[index]}
-                  alt={file.name}
-                  className="h-44 w-full object-cover"
-                />
-                <div className="p-4">
-                  <p className="truncate text-sm font-semibold text-[var(--text-primary)]">
-                    {file.name}
-                  </p>
-                  <p className="mt-1 text-xs text-[var(--text-secondary)]">
-                    {(file.size / 1024 / 1024).toFixed(2)} MB
-                  </p>
-                  <button
-                    type="button"
-                    onClick={() => onRemoveFile(index)}
-                    className="mt-4 inline-flex items-center justify-center rounded-xl border border-red-200 bg-white px-3 py-2 text-sm font-medium text-red-700 hover:bg-red-50 transition"
-                  >
-                    {t("imagePicker.remove")}
-                  </button>
-                </div>
-              </div>
-            ))}
-          </div>
-        ) : (
-          <p className="mt-5 text-sm text-[var(--text-secondary)]">
-            {t("imagePicker.noImages")}
-          </p>
+        {!atLimit && (
+          <li>
+            <label className="flex h-24 w-32 cursor-pointer flex-col items-center justify-center gap-1.5 rounded-xl border border-dashed border-[var(--text-secondary)]/50 text-center text-sm font-medium text-[var(--text-primary)] hover:bg-[var(--bg-surface)] has-focus-visible:outline-2 has-focus-visible:outline-[var(--accent)]">
+              <ion-icon name="add-outline" style={{ fontSize: "20px" }} />
+              {t("imagePicker.selectButton")}
+              <input type="file" accept="image/*" multiple className="sr-only" onChange={handleFileChange} />
+            </label>
+          </li>
         )}
-      </div>
+      </ul>
     </div>
   );
 }

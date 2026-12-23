@@ -1,14 +1,11 @@
-﻿using System.Net.Http.Json;
-using System.Text.Json;
-using System.Text.Json.Serialization;
 using Bogus;
+using ItemNest.Application.Interfaces;
 using ItemNest.Domain.Entities;
 using ItemNest.Domain.Enums;
 using ItemNest.Infrastructure.Data;
 using ItemNest.Infrastructure.Services;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Configuration;
 
 namespace ItemNest.Infrastructure.Seed;
 
@@ -17,66 +14,31 @@ public class TestDataSeeder
     private readonly ItemNestDbContext _context;
     private readonly UserManager<AppUser> _userManager;
     private readonly RoleManager<IdentityRole<Guid>> _roleManager;
-    private readonly string? _unsplashKey;
+    private readonly IImageStorage _imageStorage;
 
-    private static readonly Dictionary<string, string> CategorySearchQueries = new(StringComparer.OrdinalIgnoreCase)
-    {
-        ["Wallet"]    = "leather wallet",
-        ["Phone"]     = "smartphone mobile",
-        ["Keys"]      = "keys keychain",
-        ["Bag"]       = "backpack bag",
-        ["Documents"] = "documents passport",
-        ["Watch"]     = "wristwatch luxury",
-        ["Jewelry"]   = "jewelry ring necklace",
-        ["Other"]     = "lost item accessories",
-    };
-
-    private static readonly Dictionary<ItemColor, string> AzColorNames = new()
-    {
-        [ItemColor.Black] = "qara",
-        [ItemColor.White] = "ağ",
-        [ItemColor.Gray] = "boz",
-        [ItemColor.Blue] = "mavi",
-        [ItemColor.Red] = "qırmızı",
-        [ItemColor.Green] = "yaşıl",
-        [ItemColor.Yellow] = "sarı",
-        [ItemColor.Brown] = "qəhvəyi",
-        [ItemColor.Pink] = "çəhrayı",
-        [ItemColor.Purple] = "bənövşəyi",
-        [ItemColor.Orange] = "narıncı",
-        [ItemColor.Silver] = "gümüşü",
-        [ItemColor.Gold] = "qızılı",
-    };
+    /// <param name="Name">The item with its color, as people would write it.</param>
+    /// <param name="Photo">File name in Seed/Photos, without the extension.</param>
+    private sealed record DemoItem(string Name, ItemColor Color, string Photo);
 
     private sealed class PostScenario
     {
         public string CategoryName { get; init; } = string.Empty;
-        public string[] ItemNames { get; init; } = [];
-        public ItemColor[] Colors { get; init; } = [];
+        public DemoItem[] Items { get; init; } = [];
         public string[] Locations { get; init; } = [];
         public string[] LostDetails { get; init; } = [];
         public string[] FoundDetails { get; init; } = [];
-    }
-
-    private sealed class GeneratedPostSeed
-    {
-        public ItemPost Post { get; init; } = null!;
-        public string CategoryName { get; init; } = string.Empty;
-        public string ItemName { get; init; } = string.Empty;
-        public string Location { get; init; } = string.Empty;
-        public ItemColor Color { get; init; }
     }
 
     public TestDataSeeder(
         ItemNestDbContext context,
         UserManager<AppUser> userManager,
         RoleManager<IdentityRole<Guid>> roleManager,
-        IConfiguration configuration)
+        IImageStorage imageStorage)
     {
         _context = context;
         _userManager = userManager;
         _roleManager = roleManager;
-        _unsplashKey = configuration["Unsplash:AccessKey"];
+        _imageStorage = imageStorage;
     }
 
     public async Task SeedAsync()
@@ -88,7 +50,6 @@ public class TestDataSeeder
 
         var users = await EnsureUsersAsync();
         var categories = await _context.Categories.AsNoTracking().ToListAsync();
-        var categoryImages = await FetchAllCategoryImagesAsync();
 
         if (categories.Count == 0)
             throw new InvalidOperationException("Categories were not found. Seed categories first.");
@@ -98,7 +59,6 @@ public class TestDataSeeder
 
         var faker = new Faker();
         var heavyUserPool = BuildHeavyUserPool(users);
-        var generatedPostSeeds = new List<GeneratedPostSeed>();
 
         foreach (var scenario in scenarios)
         {
@@ -110,9 +70,8 @@ public class TestDataSeeder
             for (var i = 0; i < postsForCategory; i++)
             {
                 var type = faker.Random.Bool(0.58f) ? PostType.Lost : PostType.Found;
-                var itemName = faker.PickRandom(scenario.ItemNames);
+                var item = faker.PickRandom(scenario.Items);
                 var location = faker.PickRandom(scenario.Locations);
-                var color = faker.PickRandom(scenario.Colors);
                 var owner = faker.PickRandom(heavyUserPool);
 
                 var createdAt = faker.Date.RecentOffset(45);
@@ -125,17 +84,17 @@ public class TestDataSeeder
                     _ => PostStatus.Closed
                 };
 
-                var title = BuildTitle(type, color, itemName, location);
+                var title = BuildTitle(type, item.Name);
 
                 var post = new ItemPost
                 {
                     Id = Guid.NewGuid(),
                     Title = title,
                     Slug = ItemPostService.CreateSlug(title),
-                    Description = BuildDescription(faker, scenario, type, color, itemName, location),
+                    Description = BuildDescription(faker, scenario, type, item.Name, location),
                     Type = type,
                     Status = status,
-                    Color = color,
+                    Color = item.Color,
                     Location = location,
                     EventDate = eventDate,
                     CreatedAt = createdAt,
@@ -146,23 +105,35 @@ public class TestDataSeeder
                     CategoryId = category.Id
                 };
 
-                generatedPostSeeds.Add(new GeneratedPostSeed
-                {
-                    Post = post,
-                    CategoryName = scenario.CategoryName,
-                    ItemName = itemName,
-                    Location = location,
-                    Color = color
-                });
+                post.Images.Add(await SavePhotoAsync(post, item.Photo));
+                _context.ItemPosts.Add(post);
             }
         }
 
-        await _context.ItemPosts.AddRangeAsync(generatedPostSeeds.Select(x => x.Post));
         await _context.SaveChangesAsync();
+    }
 
-        var images = CreateImages(generatedPostSeeds, categoryImages);
-        await _context.ItemImages.AddRangeAsync(images);
-        await _context.SaveChangesAsync();
+    /// <summary>Every post gets its own copy, because deleting a post also deletes its files.</summary>
+    private async Task<ItemImage> SavePhotoAsync(ItemPost post, string photo)
+    {
+        await using var content = typeof(TestDataSeeder).Assembly
+            .GetManifestResourceStream($"{typeof(TestDataSeeder).Namespace}.Photos.{photo}.webp")
+            ?? throw new InvalidOperationException($"Demo photo '{photo}' was not found.");
+
+        const string contentType = "image/webp";
+        var length = content.Length;
+        var key = $"uploads/itemposts/{Guid.NewGuid()}.webp";
+
+        return new ItemImage
+        {
+            Id = Guid.NewGuid(),
+            ItemPostId = post.Id,
+            ImageUrl = await _imageStorage.SaveAsync(key, content, contentType),
+            StoredFileName = key,
+            ContentType = contentType,
+            FileSize = length,
+            CreatedAt = post.CreatedAt
+        };
     }
 
     private async Task EnsureUserRoleExistsAsync()
@@ -300,14 +271,13 @@ public class TestDataSeeder
             new PostScenario
             {
                 CategoryName = "Wallet",
-                ItemNames =
+                Items =
                 [
-                    "dəri cüzdan",
-                    "qəhvəyi kart qabı",
-                    "qara ikiqat cüzdan",
-                    "kiçik sikkə cüzdanı"
+                    new("qara dəri cüzdan", ItemColor.Black, "wallet-black"),
+                    new("qəhvəyi kart qabı", ItemColor.Brown, "card-holder-brown"),
+                    new("boz cüzdan", ItemColor.Gray, "wallet-gray"),
+                    new("qırmızı sikkə cüzdanı", ItemColor.Red, "coin-purse-red")
                 ],
-                Colors = [ItemColor.Black, ItemColor.Brown, ItemColor.Gray],
                 Locations =
                 [
                     "28 May metro",
@@ -331,14 +301,13 @@ public class TestDataSeeder
             new PostScenario
             {
                 CategoryName = "Phone",
-                ItemNames =
+                Items =
                 [
-                    "iPhone 13",
-                    "Samsung Galaxy telefon",
-                    "Xiaomi Redmi telefon",
-                    "qara smartfon"
+                    new("mavi iPhone 13 Pro", ItemColor.Blue, "phone-blue"),
+                    new("ağ iPhone 13 Pro", ItemColor.White, "phone-white-iphone"),
+                    new("ağ Samsung Galaxy A13", ItemColor.White, "phone-white"),
+                    new("qara Samsung Galaxy A14", ItemColor.Black, "phone-black")
                 ],
-                Colors = [ItemColor.Black, ItemColor.Blue, ItemColor.White, ItemColor.Red],
                 Locations =
                 [
                     "Narimanov metro",
@@ -356,20 +325,19 @@ public class TestDataSeeder
                 [
                     "Telefon söndürülmüş vəziyyətdə tapıldı, mühafizə edilir.",
                     "İctimai nəqliyyat yaxınlığında tapıldı, başqasına verilməyib.",
-                    "Cihaz hal-hazırda dolu vəziyyətdə diqqətlə saxlanılır."
+                    "Telefon işləyir, özümdə saxlayıram."
                 ]
             },
             new PostScenario
             {
                 CategoryName = "Keys",
-                ItemNames =
+                Items =
                 [
-                    "ev açarları",
-                    "avtomobil açar dəsti",
-                    "gümüşü açar zənciricik",
-                    "ofis açarları"
+                    new("gümüşü ev açarı", ItemColor.Silver, "key-silver"),
+                    new("fləşkartlı açar dəsti", ItemColor.Black, "keys-usb"),
+                    new("qırmızı brelokli avtomobil açarı", ItemColor.Black, "car-key-black"),
+                    new("avtomobil və ev açarları", ItemColor.Black, "key-ring-black")
                 ],
-                Colors = [ItemColor.Silver, ItemColor.Black, ItemColor.Gray],
                 Locations =
                 [
                     "Əhmədli metro",
@@ -379,28 +347,27 @@ public class TestDataSeeder
                 ],
                 LostDetails =
                 [
-                    "Açarlar kiçik açar zənciriciyinə bağlıdır.",
-                    "Dəstdə bir neçə açar var, biri əsas açardır.",
-                    "Açar dəsti yəqin ki, gəzərkən düşüb."
+                    "Açarlar yəqin ki, gəzərkən cibimdən düşüb.",
+                    "Ehtiyat açarım yoxdur, ona görə tez tapmaq vacibdir.",
+                    "Son dəfə giriş qapısının yanında istifadə etmişəm."
                 ],
                 FoundDetails =
                 [
-                    "Açar dəsti yolda tapıldı, mühafizə edilir.",
-                    "Giriş qapısı yanında tapıldı, qaytarmaq üçün saxlanılır.",
-                    "Açıq ictimai yerdə tapıldı, götürülüb."
+                    "Yolda tapmışam, özümdə saxlayıram.",
+                    "Giriş qapısının yanında idi, sahibini gözləyir.",
+                    "Skamyanın üstündə qalmışdı."
                 ]
             },
             new PostScenario
             {
                 CategoryName = "Bag",
-                ItemNames =
+                Items =
                 [
-                    "qara kürək çantası",
-                    "noutbuk çantası",
-                    "kiçik çiyin çantası",
-                    "yol çantası"
+                    new("qara kürək çantası", ItemColor.Black, "backpack-black"),
+                    new("qara noutbuk çantası", ItemColor.Black, "laptop-bag-black"),
+                    new("qəhvəyi dəri portfel", ItemColor.Brown, "briefcase-brown"),
+                    new("boz çiyin çantası", ItemColor.Gray, "messenger-gray")
                 ],
-                Colors = [ItemColor.Black, ItemColor.Blue, ItemColor.Gray, ItemColor.Brown],
                 Locations =
                 [
                     "Bakı Avtovağzalı",
@@ -424,14 +391,12 @@ public class TestDataSeeder
             new PostScenario
             {
                 CategoryName = "Documents",
-                ItemNames =
+                Items =
                 [
-                    "sənəd qovluğu",
-                    "pasport qabı",
-                    "tələbə sənədləri",
-                    "şəffaf sənəd qabı"
+                    new("tünd göy sənəd qovluğu", ItemColor.Blue, "folder-blue"),
+                    new("qara qeyd dəftəri", ItemColor.Black, "notebook-black"),
+                    new("sarı sənəd qovluğu", ItemColor.Yellow, "folder-yellow")
                 ],
-                Colors = [ItemColor.Blue, ItemColor.Black, ItemColor.Gray, ItemColor.Red],
                 Locations =
                 [
                     "ASAN xidmət mərkəzi",
@@ -441,28 +406,28 @@ public class TestDataSeeder
                 ],
                 LostDetails =
                 [
-                    "Qovluqda mühüm şəxsi və ya tədris sənədləri var.",
-                    "Bu sənədlər şəxsən vacibdir, təcili lazımdır.",
-                    "Sənədlər yəqin ki, görüş və ya qəbuldan sonra unudulub."
+                    "İçində mənim üçün vacib sənədlər və qeydlər var.",
+                    "Yəqin ki, görüşdən sonra stolun üstündə qalıb.",
+                    "Sənədlər mənə təcili lazımdır."
                 ],
                 FoundDetails =
                 [
-                    "Sənədlər bir yerdə tapıldı, quru və salamat saxlanılır.",
-                    "İctimai yerdən götürüldü, sahibinə qaytarmaq üçün mühafizə edilir.",
-                    "Qovluq tez fərq edildi, diqqətlə qorunub."
+                    "Quru və salamatdır, özümdə saxlayıram.",
+                    "Stolun üstündə qalmışdı, sahibinə qaytarmaq istəyirəm.",
+                    "İçindəkilərə toxunmamışam."
                 ]
             },
             new PostScenario
             {
                 CategoryName = "Watch",
-                ItemNames =
+                Items =
                 [
-                    "gümüşü qol saatı",
-                    "qara rəqəmsal saat",
-                    "klassik analog saat",
-                    "idman saatı"
+                    new("qara Casio saat", ItemColor.Black, "watch-casio"),
+                    new("qara idman saatı", ItemColor.Black, "watch-digital"),
+                    new("mavi Garmin idman saatı", ItemColor.Blue, "watch-sport"),
+                    new("qara qayışlı qızılı saat", ItemColor.Gold, "watch-gold"),
+                    new("gümüşü qol saatı", ItemColor.Silver, "watch-silver")
                 ],
-                Colors = [ItemColor.Black, ItemColor.Silver, ItemColor.Gold, ItemColor.Blue],
                 Locations =
                 [
                     "Deniz Mall",
@@ -486,14 +451,14 @@ public class TestDataSeeder
             new PostScenario
             {
                 CategoryName = "Jewelry",
-                ItemNames =
+                Items =
                 [
-                    "qızıl üzük",
-                    "gümüşü qolbaq",
-                    "kiçik boyunbağı",
-                    "sırğa dəsti"
+                    new("daşlı qızıl üzük", ItemColor.Gold, "ring-gold"),
+                    new("ürək formalı gümüş üzük", ItemColor.Silver, "ring-silver"),
+                    new("gümüş qolbaq", ItemColor.Silver, "bracelet-silver"),
+                    new("qızıl boyunbağı", ItemColor.Gold, "necklace-gold"),
+                    new("qızıl sırğalar", ItemColor.Gold, "earrings-gold")
                 ],
-                Colors = [ItemColor.Gold, ItemColor.Silver, ItemColor.Pink],
                 Locations =
                 [
                     "toy salonu yanındakı dayanacaq",
@@ -517,14 +482,14 @@ public class TestDataSeeder
             new PostScenario
             {
                 CategoryName = "Other",
-                ItemNames =
+                Items =
                 [
-                    "simsiz qulaqlıq qutusu",
-                    "güc bankı",
-                    "günəş eynəyi",
-                    "USB flaş kart"
+                    new("qara simsiz qulaqlıq", ItemColor.Black, "earbuds-black"),
+                    new("ağ AirPods qulaqlıq", ItemColor.White, "earbuds-white"),
+                    new("qara gün eynəyi", ItemColor.Black, "sunglasses-black"),
+                    new("mavi USB fləşkart", ItemColor.Blue, "usb-blue"),
+                    new("qara Energizer powerbank", ItemColor.Black, "power-bank-black")
                 ],
-                Colors = [ItemColor.Black, ItemColor.White, ItemColor.Blue, ItemColor.Gray],
                 Locations =
                 [
                     "Fontan Meydanı yanındakı kafe",
@@ -534,160 +499,38 @@ public class TestDataSeeder
                 ],
                 LostDetails =
                 [
-                    "Əşya gündəlik istifadə üçündür, sahibi aktiv axtarır.",
-                    "Masada və ya oturacaqda unudulmuş ola bilər.",
-                    "Qısa dayanacaq zamanı yerini dəyişib."
+                    "Yəqin ki, masada və ya oturacaqda unutmuşam.",
+                    "Hər gün istifadə edirəm, tapsanız çox sevinərəm.",
+                    "Avtobusdan düşəndə yoxa çıxdığını gördüm."
                 ],
                 FoundDetails =
                 [
-                    "Əşya qoyulduqdan qısa müddət sonra tapıldı.",
-                    "Sahibinə qaytarmaq üçün diqqətlə götürüldü.",
-                    "İctimai yerdə tapıldı, qorunub."
+                    "Oturacaqda qalmışdı, özümdə saxlayıram.",
+                    "Yaxşı vəziyyətdədir, sahibinə qaytarmaq istəyirəm.",
+                    "Masanın üstündə unudulmuşdu."
                 ]
             }
         ];
     }
 
-    private static string BuildTitle(
-        PostType type,
-        ItemColor color,
-        string itemName,
-        string location)
+    private static string BuildTitle(PostType type, string itemName)
     {
-        string subject;
+        var subject = char.ToUpper(itemName[0]) + itemName[1..];
 
-        if (color != ItemColor.Unknown && AzColorNames.TryGetValue(color, out var azColor))
-        {
-            var raw = $"{azColor} {itemName}";
-            subject = char.ToUpper(raw[0]) + raw[1..];
-        }
-        else
-        {
-            subject = char.ToUpper(itemName[0]) + itemName[1..];
-        }
-
-        return type == PostType.Lost
-            ? $"{subject} itirildi — {location} yaxınlığında"
-            : $"{subject} tapıldı — {location} yaxınlığında";
+        return type == PostType.Lost ? $"{subject} itirilib" : $"{subject} tapılıb";
     }
 
     private static string BuildDescription(
         Faker faker,
         PostScenario scenario,
         PostType type,
-        ItemColor color,
         string itemName,
         string location)
     {
-        var opening = type == PostType.Lost
-            ? $"{location} ətrafında {itemName} itirdim."
-            : $"{location} ətrafında {itemName} tapdım.";
+        var place = char.ToUpper(location[0]) + location[1..];
 
-        var colorPart = color == ItemColor.Unknown || !AzColorNames.TryGetValue(color, out var azColor)
-            ? "Rəngi dəqiq bilinmir."
-            : $"Rəngi {azColor}dir.";
-
-        var detail = type == PostType.Lost
-            ? faker.PickRandom(scenario.LostDetails)
-            : faker.PickRandom(scenario.FoundDetails);
-
-        var closing = type == PostType.Lost
-            ? "Məlumatınız varsa, əlaqə saxlayın."
-            : "Bu əşyanın sizə aid olduğunu düşünürsünüzsə, əlaqə saxlayın.";
-
-        return $"{opening} {colorPart} {detail} {closing}";
+        return type == PostType.Lost
+            ? $"{place} ətrafında {itemName} itirmişəm. {faker.PickRandom(scenario.LostDetails)} Məlumatınız varsa, mənə yazın."
+            : $"{place} ətrafında {itemName} tapmışam. {faker.PickRandom(scenario.FoundDetails)} Sizindirsə, mənə yazın.";
     }
-
-    private static List<ItemImage> CreateImages(
-        List<GeneratedPostSeed> generatedPostSeeds,
-        Dictionary<string, string[]> categoryImages)
-    {
-        var faker = new Faker();
-        var images = new List<ItemImage>();
-
-        foreach (var seed in generatedPostSeeds)
-        {
-            var urls = categoryImages.TryGetValue(seed.CategoryName, out var u) ? u
-                : categoryImages.TryGetValue("Other", out var fallback) ? fallback
-                : [];
-
-            if (urls.Length == 0)
-                continue;
-
-            var primaryUrl = faker.PickRandom(urls);
-
-            images.Add(new ItemImage
-            {
-                Id = Guid.NewGuid(),
-                ItemPostId = seed.Post.Id,
-                ImageUrl = primaryUrl,
-                StoredFileName = string.Empty,
-                ContentType = "image/jpeg",
-                FileSize = 0,
-                CreatedAt = seed.Post.CreatedAt
-            });
-
-            if (faker.Random.Bool(0.35f))
-            {
-                var remaining = urls.Where(u => u != primaryUrl).ToArray();
-                var secondaryUrl = remaining.Length > 0 ? faker.PickRandom(remaining) : primaryUrl;
-
-                images.Add(new ItemImage
-                {
-                    Id = Guid.NewGuid(),
-                    ItemPostId = seed.Post.Id,
-                    ImageUrl = secondaryUrl,
-                    StoredFileName = string.Empty,
-                    ContentType = "image/jpeg",
-                    FileSize = 0,
-                    CreatedAt = seed.Post.CreatedAt
-                });
-            }
-        }
-
-        return images;
-    }
-
-    private async Task<Dictionary<string, string[]>> FetchAllCategoryImagesAsync()
-    {
-        var result = new Dictionary<string, string[]>(StringComparer.OrdinalIgnoreCase);
-
-        if (string.IsNullOrWhiteSpace(_unsplashKey))
-        {
-            foreach (var category in CategorySearchQueries.Keys)
-                result[category] = [];
-
-            return result;
-        }
-
-        using var http = new HttpClient();
-        http.DefaultRequestHeaders.Add("Authorization", $"Client-ID {_unsplashKey}");
-        http.DefaultRequestHeaders.Add("Accept-Version", "v1");
-
-        foreach (var (category, query) in CategorySearchQueries)
-        {
-            try
-            {
-                var url = $"https://api.unsplash.com/photos/random?query={Uri.EscapeDataString(query)}&count=3&orientation=landscape";
-                var photos = await http.GetFromJsonAsync<UnsplashPhoto[]>(url);
-
-                result[category] = photos?
-                    .Select(p => p.Urls.Regular)
-                    .Where(u => !string.IsNullOrEmpty(u))
-                    .ToArray() ?? [];
-            }
-            catch
-            {
-                result[category] = [];
-            }
-        }
-
-        return result;
-    }
-
-    private sealed record UnsplashPhoto(
-        [property: JsonPropertyName("urls")] UnsplashPhotoUrls Urls);
-
-    private sealed record UnsplashPhotoUrls(
-        [property: JsonPropertyName("regular")] string Regular);
 }

@@ -3,6 +3,8 @@ import { useTranslation } from "react-i18next";
 import { useParams } from "react-router-dom";
 import { getCategories } from "../../api/categoryApi";
 import { getPostBySlug, updatePost } from "../../api/itemPostApi";
+import { getCategoryLabel } from "../../utils/category";
+import PageHeader from "../../components/common/PageHeader";
 import PageState from "../../components/common/PageState";
 import FormInput from "../../components/forms/FormInput";
 import FormSelect from "../../components/forms/FormSelect";
@@ -11,7 +13,6 @@ import type { Category } from "../../types/category";
 import type { UpdatePostRequest } from "../../types/post";
 import { getApiErrorMessage } from "../../utils/error";
 import { getItemColorOptions, getPostStatusOptions } from "../../utils/options";
-import { getPostStatusLabel } from "../../utils/post";
 import { useToast } from "../../context/ToastContext";
 import { useLangNavigate } from "../../hooks/useLangPath";
 import { LLink } from "../../components/common/LLink";
@@ -25,6 +26,12 @@ interface EditPostFormState {
   categoryId: string;
   status: string;
 }
+
+const STATUS_HINTS = [
+  "editPostPage.statusGuidance.openDesc",
+  "editPostPage.statusGuidance.returnedDesc",
+  "editPostPage.statusGuidance.closedDesc",
+];
 
 function toDateTimeLocalValue(value: string): string {
   const date = new Date(value);
@@ -101,10 +108,10 @@ export default function EditPostPage() {
   const categoryOptions = useMemo(
     () =>
       categories.map((category) => ({
-        label: category.name,
+        label: getCategoryLabel(category.name),
         value: category.id,
       })),
-    [categories]
+    [categories, t]
   );
 
   function updateField<K extends keyof EditPostFormState>(
@@ -185,78 +192,25 @@ export default function EditPostPage() {
     }
   }
 
-  if (isLoading || errorMessage) {
+  if (isLoading || !postId) {
     return <PageState isLoading={isLoading} errorMessage={errorMessage} isEmpty={false} />;
   }
 
   return (
-    <div className="mx-auto max-w-5xl space-y-8">
-      <div>
-        <LLink
-          to={`/posts/${slug ?? ""}`}
-          className="text-sm font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
-        >
-          {t("editPostPage.backToPost")}
-        </LLink>
-      </div>
+    <div className="mx-auto max-w-3xl space-y-6">
+      <LLink
+        to={`/posts/${slug ?? ""}`}
+        className="inline-flex items-center gap-1.5 text-sm font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+      >
+        <ion-icon name="arrow-back-outline" style={{ fontSize: "16px" }} />
+        {t("editPostPage.backToPost")}
+      </LLink>
 
-      <section className="rounded-2xl border border-[var(--border)] bg-[var(--bg-card)] px-6 py-6 shadow-sm sm:px-8 sm:py-7">
-        <div className="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
-          <div>
-            <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[var(--text-secondary)]">
-              {t("editPostPage.badge")}
-            </p>
-            <h1 className="mt-2 text-3xl font-semibold tracking-tight text-[var(--text-primary)] sm:text-[2rem]">
-              {t("editPostPage.title")}
-            </h1>
-            <p className="mt-2 max-w-3xl text-sm leading-6 text-[var(--text-secondary)] sm:text-base">
-              {t("editPostPage.description")}
-            </p>
-          </div>
+      <PageHeader title={t("editPostPage.title")} />
 
-          <div className="grid gap-3 sm:grid-cols-3">
-            <div className="rounded-2xl border border-[var(--border)] bg-[var(--bg-surface)] px-4 py-4">
-              <p className="text-sm font-medium text-[var(--text-secondary)]">
-                {t("editPostPage.cards.editableFields")}
-              </p>
-              <p className="mt-2 text-lg font-semibold text-[var(--text-primary)]">
-                {t("editPostPage.cards.editableFieldsValue")}
-              </p>
-            </div>
-
-            <div className="rounded-2xl border border-[var(--border)] bg-[var(--bg-surface)] px-4 py-4">
-              <p className="text-sm font-medium text-[var(--text-secondary)]">
-                {t("editPostPage.cards.statusOptions")}
-              </p>
-              <p className="mt-2 text-lg font-semibold text-[var(--text-primary)]">
-                {t("editPostPage.cards.statusOptionsValue")}
-              </p>
-            </div>
-
-            <div className="rounded-2xl border border-[var(--border)] bg-[var(--bg-surface)] px-4 py-4">
-              <p className="text-sm font-medium text-[var(--text-secondary)]">
-                {t("editPostPage.cards.nextStep")}
-              </p>
-              <p className="mt-2 text-lg font-semibold text-[var(--text-primary)]">
-                {t("editPostPage.cards.nextStepValue")}
-              </p>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <form onSubmit={handleSubmit} className="grid gap-6 xl:grid-cols-[1.15fr_0.85fr]">
-        <section className="rounded-2xl border border-[var(--border)] bg-[var(--bg-card)] p-6 shadow-sm sm:p-7">
-          <div className="border-b border-[var(--border)] pb-5">
-            <h2 className="text-xl font-semibold tracking-tight text-[var(--text-primary)]">
-              {t("editPostPage.section.editInfo")}
-            </h2>
-            <p className="mt-1 text-sm text-[var(--text-secondary)]">
-              {t("editPostPage.section.editInfoSubtitle")}
-            </p>
-          </div>
-
-          <div className="mt-6 grid gap-5 md:grid-cols-2">
+      <form onSubmit={handleSubmit}>
+        <section className="rounded-2xl border border-[var(--border)] bg-[var(--bg-card)] p-5 sm:p-8">
+          <div className="grid gap-5 md:grid-cols-2">
             <div className="md:col-span-2">
               <FormInput
                 label={t("editPostPage.form.title")}
@@ -284,7 +238,7 @@ export default function EditPostPage() {
               value={form.color}
               onChange={(value) => updateField("color", value)}
               options={itemColorOptions}
-              placeholder={t("common.allColors")}
+              placeholder={t("common.chooseColor")}
               required
             />
 
@@ -295,6 +249,7 @@ export default function EditPostPage() {
               options={postStatusOptions}
               placeholder={t("common.allStatuses")}
               required
+              hint={form.status === "" ? undefined : t(STATUS_HINTS[Number(form.status)])}
             />
 
             <div className="md:col-span-2">
@@ -326,7 +281,7 @@ export default function EditPostPage() {
               value={form.categoryId}
               onChange={(value) => updateField("categoryId", value)}
               options={categoryOptions}
-              placeholder={t("common.allCategories")}
+              placeholder={t("common.chooseCategory")}
               required
             />
           </div>
@@ -341,7 +296,7 @@ export default function EditPostPage() {
             <button
               type="submit"
               disabled={isSubmitting}
-              className="inline-flex items-center justify-center rounded-xl bg-[var(--accent)] px-4 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-[var(--accent-hover)] disabled:cursor-not-allowed disabled:opacity-60"
+              className="inline-flex items-center justify-center rounded-xl bg-[var(--accent)] px-4 py-2.5 text-sm font-semibold text-white hover:bg-[var(--accent-hover)] disabled:cursor-not-allowed disabled:opacity-60"
             >
               {isSubmitting ? t("editPostPage.submitting") : t("editPostPage.submit")}
             </button>
@@ -354,53 +309,6 @@ export default function EditPostPage() {
             </LLink>
           </div>
         </section>
-
-        <div className="space-y-6">
-          <section className="rounded-2xl border border-[var(--border)] bg-[var(--bg-card)] p-6 shadow-sm">
-            <h2 className="text-lg font-semibold tracking-tight text-[var(--text-primary)]">
-              {t("editPostPage.statusGuidance.title")}
-            </h2>
-
-            <div className="mt-4 space-y-3">
-              {postStatusOptions.map((option) => {
-                const isSelected = Number(form.status) === option.value;
-                const descKey =
-                  option.value === 0
-                    ? "editPostPage.statusGuidance.openDesc"
-                    : option.value === 1
-                      ? "editPostPage.statusGuidance.returnedDesc"
-                      : "editPostPage.statusGuidance.closedDesc";
-
-                return (
-                  <div
-                    key={option.value}
-                    className={`rounded-2xl border px-4 py-4 ${
-                      isSelected
-                        ? "border-[var(--accent)] bg-[var(--bg-surface)]"
-                        : "border-[var(--border)] bg-[var(--bg-card)]"
-                    }`}
-                  >
-                    <p className="text-sm font-semibold text-[var(--text-primary)]">
-                      {getPostStatusLabel(option.value)}
-                    </p>
-                    <p className="mt-1 text-sm leading-6 text-[var(--text-secondary)]">{t(descKey)}</p>
-                  </div>
-                );
-              })}
-            </div>
-          </section>
-
-          <section className="rounded-2xl border border-[var(--border)] bg-[var(--bg-card)] p-6 shadow-sm">
-            <h2 className="text-lg font-semibold tracking-tight text-[var(--text-primary)]">
-              {t("editPostPage.section.notes")}
-            </h2>
-            <div className="mt-4 space-y-3 text-sm leading-6 text-[var(--text-secondary)]">
-              <p>{t("editPostPage.section.note1")}</p>
-              <p>{t("editPostPage.section.note2")}</p>
-              <p>{t("editPostPage.section.note3")}</p>
-            </div>
-          </section>
-        </div>
       </form>
     </div>
   );
