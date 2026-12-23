@@ -4,11 +4,13 @@ import GoogleLoginButton from "../../components/auth/GoogleLoginButton";
 import { useAuth } from "../../context/AuthContext";
 import { getApiErrorMessage } from "../../utils/error";
 import { useLangNavigate } from "../../hooks/useLangPath";
+import { useReturnPath } from "../../hooks/useReturnPath";
 import { LLink } from "../../components/common/LLink";
 
 export default function LoginPage() {
   const { t } = useTranslation();
   const navigate = useLangNavigate();
+  const returnPath = useReturnPath();
   const { login, googleLogin } = useAuth();
 
   const [form, setForm] = useState({
@@ -26,7 +28,7 @@ export default function LoginPage() {
 
     try {
       await login(form);
-      navigate("/dashboard");
+      navigate(returnPath, { replace: true });
     } catch (error: any) {
       setErrorMessage(getApiErrorMessage(error));
     } finally {
@@ -41,14 +43,14 @@ export default function LoginPage() {
 
       try {
         await googleLogin(credential);
-        navigate("/dashboard");
+        navigate(returnPath, { replace: true });
       } catch (error: any) {
         setErrorMessage(getApiErrorMessage(error));
       } finally {
         setIsSubmitting(false);
       }
     },
-    [googleLogin, navigate]
+    [googleLogin, navigate, returnPath]
   );
 
   return (
@@ -131,7 +133,7 @@ export default function LoginPage() {
       <div className="mt-6 rounded-2xl border border-[var(--border)] bg-[var(--bg-surface)] px-4 py-4">
         <p className="text-sm text-[var(--text-secondary)]">
           {t("auth.login.noAccount")} {" "}
-          <LLink to="/register" className="font-semibold text-[var(--text-primary)] hover:underline">
+          <LLink to="/register" state={{ from: returnPath }} className="font-semibold text-[var(--text-primary)] hover:underline">
             {t("auth.login.register")}
           </LLink>
         </p>

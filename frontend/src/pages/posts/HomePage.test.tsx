@@ -8,9 +8,9 @@ import HomePage from "./HomePage";
 vi.mock("../../api/itemPostApi", () => ({ getPosts: vi.fn() }));
 vi.mock("../../api/categoryApi", () => ({ getCategories: vi.fn(async () => []) }));
 vi.mock("../../context/AuthContext", () => ({ useAuth: () => ({ user: null }) }));
-vi.mock("react-i18next", () => {
+vi.mock("react-i18next", async (importOriginal) => {
   const t = (key: string) => key;
-  return { useTranslation: () => ({ t, i18n: { language: "en" } }) };
+  return { ...(await importOriginal<object>()), useTranslation: () => ({ t, i18n: { language: "en" } }) };
 });
 vi.mock("../../components/posts/PostCard", () => ({
   default: ({ post }: { post: { title: string } }) => <p>{post.title}</p>,
@@ -74,4 +74,19 @@ test("a slow response for an older search does not replace newer results", async
 
   expect(screen.queryByText("newer")).not.toBeNull();
   expect(screen.queryByText("older")).toBeNull();
+});
+
+test("the two post buttons open the form with the type already chosen", async () => {
+  vi.mocked(getPosts).mockResolvedValue(page("any") as never);
+  openHome("/en");
+
+  expect((await screen.findByText("home.hero.ctaLost")).closest("a")!.getAttribute("href")).toBe("/en/create-post?type=lost");
+  expect(screen.getByText("home.hero.ctaFound").closest("a")!.getAttribute("href")).toBe("/en/create-post?type=found");
+});
+
+test("there is one search box", async () => {
+  vi.mocked(getPosts).mockResolvedValue(page("any") as never);
+  openHome("/en");
+
+  expect(await screen.findAllByPlaceholderText("home.searchPlaceholder")).toHaveLength(1);
 });

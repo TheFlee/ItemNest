@@ -1,8 +1,24 @@
-import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
+import { useAuth } from "../../context/AuthContext";
+import { LLink } from "../common/LLink";
 
 export default function Footer() {
   const { t } = useTranslation();
+  const { isAuthenticated } = useAuth();
+
+  const links = [
+    { to: "/", label: t("nav.browse") },
+    ...(isAuthenticated
+      ? [
+          { to: "/my-posts", label: t("nav.myPosts") },
+          { to: "/chats", label: t("nav.messages") },
+          { to: "/create-post", label: t("nav.createPost") },
+        ]
+      : [
+          { to: "/login", label: t("nav.login") },
+          { to: "/register", label: t("nav.register") },
+        ]),
+  ];
 
   return (
     <footer className="mt-10 border-t border-[var(--border)] bg-[var(--bg-surface)]">
@@ -27,18 +43,14 @@ export default function Footer() {
               {t("footer.navigation")}
             </p>
             <ul className="mt-3 space-y-2">
-              {[
-                { to: "/", label: t("nav.home") },
-                { to: "/login", label: t("nav.login") },
-                { to: "/register", label: t("nav.register") },
-              ].map((link) => (
+              {links.map((link) => (
                 <li key={link.to}>
-                  <Link
+                  <LLink
                     to={link.to}
                     className="text-sm text-[var(--text-secondary)] hover:text-[var(--accent)] transition-colors"
                   >
                     {link.label}
-                  </Link>
+                  </LLink>
                 </li>
               ))}
             </ul>

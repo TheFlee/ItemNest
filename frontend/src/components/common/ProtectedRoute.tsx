@@ -1,5 +1,6 @@
 import { Outlet } from "react-router-dom";
 import { useAuth } from "../../context/AuthContext";
+import { useReturnState } from "../../hooks/useReturnPath";
 import { LNavigate } from "./LLink";
 
 interface ProtectedRouteProps {
@@ -8,6 +9,7 @@ interface ProtectedRouteProps {
 
 export default function ProtectedRoute({ allowedRoles }: ProtectedRouteProps) {
   const { isAuthenticated, isLoading, user } = useAuth();
+  const returnState = useReturnState();
 
   if (isLoading) {
     return (
@@ -18,7 +20,7 @@ export default function ProtectedRoute({ allowedRoles }: ProtectedRouteProps) {
   }
 
   if (!isAuthenticated) {
-    return <LNavigate to="/login" replace />;
+    return <LNavigate to="/login" state={returnState} replace />;
   }
 
   if (

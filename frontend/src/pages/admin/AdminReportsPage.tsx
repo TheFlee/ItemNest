@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { LLink } from "../../components/common/LLink";
 import { getAllReports, reviewReport } from "../../api/reportApi";
+import PageHeader from "../../components/common/PageHeader";
 import PageState from "../../components/common/PageState";
 import FormSelect from "../../components/forms/FormSelect";
 import type { ReportItem } from "../../types/report";
@@ -106,61 +107,32 @@ export default function AdminReportsPage() {
 
   return (
     <div className="space-y-8">
-      <section className="rounded-2xl border border-[var(--border)] bg-[var(--bg-card)] px-6 py-6 shadow-sm sm:px-8 sm:py-7">
-        <div className="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
-          <div>
-            <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[var(--text-secondary)]">
-              {t("adminPages.reports.badge")}
-            </p>
-            <h1 className="mt-2 flex items-center gap-2 text-3xl font-semibold tracking-tight text-[var(--text-primary)] sm:text-[2rem]">
-              <ion-icon name="shield-outline" style={{ fontSize: "20px" }} />
-              {t("adminPages.reports.title")}
-            </h1>
-            <p className="mt-2 max-w-3xl text-sm leading-6 text-[var(--text-secondary)] sm:text-base">
-              {t("adminPages.reports.description")}
-            </p>
-          </div>
+      <PageHeader title={t("adminPages.reports.title")} />
 
-          <div className="flex flex-wrap gap-3">
-            <LLink
-              to="/admin/dashboard"
-              className="inline-flex items-center justify-center rounded-xl bg-[var(--accent)] px-4 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-[var(--accent-hover)]"
-            >
-              {t("adminPages.reports.backToDashboard")}
-            </LLink>
-
-            <LLink
-              to="/admin/posts"
-              className="inline-flex items-center justify-center rounded-xl border border-[var(--border)] bg-[var(--bg-card)] px-4 py-2.5 text-sm font-semibold text-[var(--text-primary)] hover:bg-[var(--bg-surface)]"
-            >
-              {t("adminPages.reports.openPosts")}
-            </LLink>
-          </div>
-        </div>
-
-        <div className="mt-6 grid gap-4 md:grid-cols-4">
-          <div className="rounded-2xl border border-[var(--border)] bg-[var(--bg-surface)] p-5">
+      <section>
+        <div className="grid grid-cols-2 gap-4 md:grid-cols-4">
+          <div className="rounded-2xl border border-[var(--border)] bg-[var(--bg-card)] p-5">
             <p className="text-sm font-medium text-[var(--text-secondary)]">{t("adminPages.reports.totalReports")}</p>
             <p className="mt-2 text-3xl font-semibold tracking-tight text-[var(--text-primary)]">
               {metrics.total}
             </p>
           </div>
 
-          <div className="rounded-2xl border border-[var(--border)] bg-[var(--bg-surface)] p-5">
+          <div className="rounded-2xl border border-[var(--border)] bg-[var(--bg-card)] p-5">
             <p className="text-sm font-medium text-[var(--text-secondary)]">{t("adminPages.reports.pending")}</p>
             <p className="mt-2 text-3xl font-semibold tracking-tight text-[var(--text-primary)]">
               {metrics.pending}
             </p>
           </div>
 
-          <div className="rounded-2xl border border-[var(--border)] bg-[var(--bg-surface)] p-5">
+          <div className="rounded-2xl border border-[var(--border)] bg-[var(--bg-card)] p-5">
             <p className="text-sm font-medium text-[var(--text-secondary)]">{t("adminPages.reports.reviewed")}</p>
             <p className="mt-2 text-3xl font-semibold tracking-tight text-[var(--text-primary)]">
               {metrics.reviewed}
             </p>
           </div>
 
-          <div className="rounded-2xl border border-[var(--border)] bg-[var(--bg-surface)] p-5">
+          <div className="rounded-2xl border border-[var(--border)] bg-[var(--bg-card)] p-5">
             <p className="text-sm font-medium text-[var(--text-secondary)]">{t("adminPages.reports.rejected")}</p>
             <p className="mt-2 text-3xl font-semibold tracking-tight text-[var(--text-primary)]">
               {metrics.rejected}
@@ -168,15 +140,12 @@ export default function AdminReportsPage() {
           </div>
         </div>
 
-        <section className="mt-6 rounded-2xl border border-[var(--border)] bg-[var(--bg-surface)] p-5">
+        <section className="mt-6 rounded-2xl border border-[var(--border)] bg-[var(--bg-card)] p-5">
           <div className="flex flex-col gap-3 lg:flex-row lg:items-end lg:justify-between">
             <div>
               <h2 className="text-xl font-semibold tracking-tight text-[var(--text-primary)]">
                 {t("adminPages.reports.filterTitle")}
               </h2>
-              <p className="mt-1 text-sm text-[var(--text-secondary)]">
-                {t("adminPages.reports.filterDescription")}
-              </p>
             </div>
 
             <div className="w-full max-w-xs">
@@ -213,9 +182,6 @@ export default function AdminReportsPage() {
         <h2 className="text-xl font-semibold tracking-tight text-[var(--text-primary)]">
           {t("adminPages.reports.submittedReports")}
         </h2>
-        <p className="text-sm text-[var(--text-secondary)]">
-          {t("adminPages.reports.submittedDescription")}
-        </p>
       </section>
 
       <section className="grid gap-4">
@@ -241,9 +207,6 @@ export default function AdminReportsPage() {
                     <h2 className="text-2xl font-semibold tracking-tight text-[var(--text-primary)]">
                       {report.itemPostTitle}
                     </h2>
-                    <p className="mt-2 text-sm leading-6 text-[var(--text-secondary)]">
-                      {t("adminPages.reports.cardDescription")}
-                    </p>
                   </div>
 
                   <span

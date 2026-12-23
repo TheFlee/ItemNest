@@ -1,9 +1,10 @@
-import { useEffect, useMemo, useState, type FormEvent } from "react";
+import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { useSearchParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { LLink } from "../../components/common/LLink";
 import { getCategories } from "../../api/categoryApi";
 import { getPosts } from "../../api/itemPostApi";
+import ActionLink from "../../components/common/ActionLink";
 import PageState from "../../components/common/PageState";
 import Pagination from "../../components/common/Pagination";
 import FormInput from "../../components/forms/FormInput";
@@ -13,6 +14,7 @@ import PostCardSkeleton from "../../components/posts/PostCardSkeleton";
 import { useAuth } from "../../context/AuthContext";
 import type { Category } from "../../types/category";
 import type { ItemPost, PostFilterParams } from "../../types/post";
+import { getCategoryLabel } from "../../utils/category";
 import { getApiErrorMessage } from "../../utils/error";
 
 function parseOptionalNumber(value: string | null): number | undefined {
@@ -61,6 +63,7 @@ export default function HomePage() {
   const [categoryErrorMessage, setCategoryErrorMessage] = useState("");
   const [filters, setFilters] = useState(initialFilters);
   const [mobileFilterOpen, setMobileFilterOpen] = useState(false);
+  const resultsRef = useRef<HTMLElement>(null);
 
   useEffect(() => {
     setFilters(createFilterState(searchParams, isAdmin));
@@ -125,8 +128,12 @@ export default function HomePage() {
   }, [filters, isAdmin, pageNumber, pageSize]);
 
   useEffect(() => {
-    window.scrollTo({ top: 0, behavior: "smooth" });
-  }, [pageNumber]);
+    window.scrollTo({ top: 0 });
+  }, []);
+
+  function showResults() {
+    resultsRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+  }
 
   function changeFilters(update: (current: typeof filters) => typeof filters) {
     setFilters(update);
@@ -174,6 +181,8 @@ export default function HomePage() {
   function handleApplyFilters(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     updateSearchParams(filters, 1);
+    setMobileFilterOpen(false);
+    showResults();
   }
 
   function handleClearFilters() {
@@ -194,10 +203,11 @@ export default function HomePage() {
   function handlePageChange(nextPage: number) {
     setPageNumber(nextPage);
     updateSearchParams(filters, nextPage);
+    showResults();
   }
 
   const categoryOptions = categories.map((category) => ({
-    label: category.name,
+    label: getCategoryLabel(category.name),
     value: category.id,
   }));
 
@@ -247,6 +257,33 @@ export default function HomePage() {
     typeof filters.categoryId === "number" ||
     filters.sortValue !== "createdAt-desc";
 
+  const searchForm = (
+    <form
+      role="search"
+      onSubmit={handleApplyFilters}
+      className="flex items-center gap-2 rounded-2xl border border-[var(--border)] bg-white p-2 pl-4 shadow-sm transition focus-within:border-[var(--accent)]"
+    >
+      <ion-icon name="search-outline" style={{ fontSize: "20px", color: "var(--text-secondary)", flexShrink: 0 }} />
+      <input
+        type="search"
+        value={filters.searchTerm}
+        onChange={(event) => {
+          const searchTerm = event.target.value;
+          changeFilters((c) => ({ ...c, searchTerm }));
+        }}
+        aria-label={t("common.search")}
+        placeholder={t("home.searchPlaceholder")}
+        className="min-w-0 flex-1 bg-transparent py-2 text-base text-[var(--text-primary)] outline-none placeholder:text-[var(--text-secondary)]"
+      />
+      <button
+        type="submit"
+        className="shrink-0 rounded-xl bg-[var(--accent)] px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-[var(--accent-hover)] active:scale-[0.98]"
+      >
+        {t("common.search")}
+      </button>
+    </form>
+  );
+
   return (
     <div className="space-y-6">
       <meta name="description" content={t("home.hero.subtitle")} />
@@ -269,20 +306,12 @@ export default function HomePage() {
             }}
           />
 
-          <div className="relative z-10 grid items-center gap-10 px-8 py-14 sm:py-20 lg:grid-cols-[1fr_auto] lg:gap-16 lg:px-16">
+          <div className="relative z-10 grid grid-cols-1 items-center gap-10 px-5 py-10 sm:px-8 sm:py-14 lg:grid-cols-[1fr_auto] lg:gap-16 lg:px-14">
             {/* Left: editorial content */}
             <div className="max-w-2xl">
-              {/* Eyebrow */}
-              <div className="mb-6 inline-flex items-center gap-2.5 rounded-full border border-[var(--accent)]/25 bg-[var(--accent)]/8 px-4 py-1.5">
-                <span className="h-1.5 w-1.5 rounded-full bg-[var(--accent)]" />
-                <span className="text-xs font-bold uppercase tracking-[0.24em] text-[var(--accent)]">
-                  {t("brand.tagline")}
-                </span>
-              </div>
-
               {/* Headline */}
               <h1
-                className="text-4xl font-bold leading-[1.07] tracking-tight text-[var(--text-primary)] sm:text-5xl lg:text-6xl"
+                className="text-4xl font-bold leading-[1.1] tracking-tight text-[var(--text-primary)] sm:text-5xl"
                 style={{ fontFamily: "var(--font-display)" }}
               >
                 {t("home.hero.title")}
@@ -292,19 +321,21 @@ export default function HomePage() {
                 {t("home.hero.subtitle")}
               </p>
 
-              <div className="mt-8 flex flex-wrap items-center gap-3">
+              <div className="mt-7">{searchForm}</div>
+
+              <div className="mt-5 flex flex-wrap items-center gap-3">
                 <LLink
-                  to="/register"
-                  className="inline-flex items-center gap-2 rounded-xl bg-[var(--accent)] px-6 py-3 text-sm font-semibold text-white shadow-lg shadow-[var(--accent)]/25 transition hover:bg-[var(--accent-hover)] active:scale-[0.98]"
+                  to="/create-post?type=lost"
+                  className="inline-flex items-center gap-2 rounded-xl border border-[var(--border)] bg-white/80 px-5 py-3 text-sm font-semibold text-[var(--text-primary)] transition hover:bg-white hover:shadow-sm active:scale-[0.98]"
                 >
-                  <ion-icon name="search-outline" style={{ fontSize: "15px" }} />
+                  <ion-icon name="help-circle-outline" style={{ fontSize: "17px" }} />
                   {t("home.hero.ctaLost")}
                 </LLink>
                 <LLink
-                  to="/register"
-                  className="inline-flex items-center gap-2 rounded-xl border border-[var(--border)] bg-white/80 px-6 py-3 text-sm font-semibold text-[var(--text-primary)] transition hover:bg-white hover:shadow-sm active:scale-[0.98]"
+                  to="/create-post?type=found"
+                  className="inline-flex items-center gap-2 rounded-xl border border-[var(--border)] bg-white/80 px-5 py-3 text-sm font-semibold text-[var(--text-primary)] transition hover:bg-white hover:shadow-sm active:scale-[0.98]"
                 >
-                  <ion-icon name="hand-left-outline" style={{ fontSize: "15px" }} />
+                  <ion-icon name="hand-left-outline" style={{ fontSize: "17px" }} />
                   {t("home.hero.ctaFound")}
                 </LLink>
               </div>
@@ -348,34 +379,16 @@ export default function HomePage() {
         </section>
       )}
 
-      {/* ── Authenticated browse header ──────────────────────────────── */}
+      {/* ── Signed-in header ────────────────────────────────────────── */}
       {user && (
-        <section className="flex items-end justify-between gap-4 border-b border-[var(--border)] pb-5">
-          <div>
-            <h1
-              className="text-3xl font-bold tracking-tight text-[var(--text-primary)]"
-              style={{ fontFamily: "var(--font-display)" }}
-            >
-              {t("home.title")}
-            </h1>
-            <p className="mt-1.5 max-w-2xl text-sm leading-6 text-[var(--text-secondary)]">
-              {t("home.description")}
-            </p>
-          </div>
-
-          {!isLoading && totalCount > 0 && (
-            <div className="shrink-0 text-right">
-              <p
-                className="text-3xl font-bold text-[var(--accent)]"
-                style={{ fontFamily: "var(--font-display)" }}
-              >
-                {totalCount}
-              </p>
-              <p className="text-xs font-medium uppercase tracking-widest text-[var(--text-secondary)]">
-                {t("common.results")}
-              </p>
-            </div>
-          )}
+        <section className="space-y-4">
+          <h1
+            className="text-3xl font-bold tracking-tight text-[var(--text-primary)]"
+            style={{ fontFamily: "var(--font-display)" }}
+          >
+            {t("nav.browse")}
+          </h1>
+          {searchForm}
         </section>
       )}
 
@@ -433,13 +446,6 @@ export default function HomePage() {
 
             {/* Form */}
             <form className="space-y-4 p-5" onSubmit={handleApplyFilters}>
-              <FormInput
-                label={t("common.search")}
-                value={filters.searchTerm}
-                onChange={(value) => changeFilters((c) => ({ ...c, searchTerm: value }))}
-                placeholder={t("home.searchPlaceholder")}
-                icon="search-outline"
-              />
               <FormInput
                 label={t("common.location")}
                 value={filters.location}
@@ -511,7 +517,7 @@ export default function HomePage() {
         </aside>
 
         {/* ── Posts section ────────────────────────────────────────── */}
-        <section className="space-y-4">
+        <section ref={resultsRef} className="scroll-mt-4 space-y-4">
 
           {/* Active filters banner */}
           {hasAnyFilter && (
@@ -538,6 +544,19 @@ export default function HomePage() {
               errorMessage={errorMessage}
               isEmpty={!errorMessage && posts.length === 0}
               emptyMessage={hasAnyFilter ? t("home.noFilteredResults") : t("home.noPosts")}
+              action={
+                hasAnyFilter ? (
+                  <button
+                    type="button"
+                    onClick={handleClearFilters}
+                    className="inline-flex items-center justify-center rounded-xl bg-[var(--accent)] px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-[var(--accent-hover)]"
+                  >
+                    {t("common.clearFilters")}
+                  </button>
+                ) : (
+                  <ActionLink to="/create-post">{t("nav.createPost")}</ActionLink>
+                )
+              }
             />
           )}
 

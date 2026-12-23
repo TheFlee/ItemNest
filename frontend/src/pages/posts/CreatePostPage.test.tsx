@@ -1,0 +1,48 @@
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { MemoryRouter } from "react-router-dom";
+import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import { createPost } from "../../api/itemPostApi";
+import i18n from "../../i18n";
+import CreatePostPage from "./CreatePostPage";
+
+vi.mock("../../api/itemPostApi", () => ({ createPost: vi.fn(() => new Promise(() => {})) }));
+vi.mock("../../api/itemImageApi", () => ({ uploadImages: vi.fn() }));
+vi.mock("../../api/categoryApi", () => ({ getCategories: async () => [{ id: 1, name: "Wallet" }] }));
+vi.mock("../../context/ToastContext", () => ({ useToast: () => ({ show: () => {} }) }));
+
+function open(url: string) {
+  render(
+    <MemoryRouter initialEntries={[url]}>
+      <CreatePostPage />
+    </MemoryRouter>
+  );
+}
+
+beforeEach(() => i18n.changeLanguage("en"));
+afterEach(cleanup);
+
+test("the form appears after choosing lost or found", async () => {
+  open("/en/create-post");
+  const found = await screen.findByRole("radio", { name: /I found something/ });
+  expect(screen.queryByText("Title")).toBeNull();
+
+  fireEvent.click(found);
+
+  expect(screen.queryByText("Title")).not.toBeNull();
+});
+
+test.each([["lost", 0], ["found", 1]])("a link with type=%s sends that type", async (type, value) => {
+  open(`/en/create-post?type=${type}`);
+
+  fireEvent.change(await screen.findByPlaceholderText(/Lost black wallet/), { target: { value: "Wallet" } });
+  fireEvent.change(screen.getByPlaceholderText(/Describe the item/), { target: { value: "Black" } });
+  fireEvent.change(screen.getByPlaceholderText(/28 May metro station/), { target: { value: "Metro" } });
+  const [color, category] = screen.getAllByRole("combobox");
+  fireEvent.change(color, { target: { value: "1" } });
+  fireEvent.change(category, { target: { value: "1" } });
+  const date = document.querySelector('input[type="datetime-local"]')!;
+  fireEvent.change(date, { target: { value: "2026-12-01T10:00" } });
+  fireEvent.submit(date.closest("form")!);
+
+  expect(createPost).toHaveBeenLastCalledWith(expect.objectContaining({ type: value }));
+});

@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
+import PageHeader from "../../components/common/PageHeader";
 import PageState from "../../components/common/PageState";
 import FormInput from "../../components/forms/FormInput";
 import { useAuth } from "../../context/AuthContext";
@@ -121,23 +122,11 @@ export default function AccountPage() {
 
   return (
     <div className="space-y-8">
-      <section className="rounded-2xl border border-[var(--border)] bg-[var(--bg-card)] px-6 py-6 shadow-sm sm:px-8 sm:py-7">
-        <div className="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
-          <div>
-            <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[var(--text-secondary)]">
-              {t("accountPage.badge")}
-            </p>
-            <h1 className="mt-2 text-3xl font-semibold tracking-tight text-[var(--text-primary)] sm:text-[2rem]">
-              {t("accountPage.title")}
-            </h1>
-            <p className="mt-2 max-w-3xl text-sm leading-6 text-[var(--text-secondary)] sm:text-base">
-              {t("accountPage.description")}
-            </p>
-          </div>
-        </div>
+      <PageHeader title={t("accountPage.title")} />
 
-        <div className="mt-6 grid gap-4 md:grid-cols-3">
-          <div className="rounded-2xl border border-[var(--border)] bg-[var(--bg-surface)] p-5">
+      <section>
+        <div className="grid gap-4 md:grid-cols-3">
+          <div className="rounded-2xl border border-[var(--border)] bg-[var(--bg-card)] p-5">
             <p className="flex items-center gap-2 text-sm font-medium text-[var(--text-secondary)]">
               <ion-icon name="person-outline" style={{ fontSize: "18px" }} />
               {t("accountPage.cards.fullName")}
@@ -145,12 +134,9 @@ export default function AccountPage() {
             <p className="mt-2 text-xl font-semibold tracking-tight text-[var(--text-primary)]">
               {user.fullName}
             </p>
-            <p className="mt-3 text-sm leading-6 text-[var(--text-secondary)]">
-              {t("accountPage.cards.fullNameDescription")}
-            </p>
           </div>
 
-          <div className="rounded-2xl border border-[var(--border)] bg-[var(--bg-surface)] p-5">
+          <div className="rounded-2xl border border-[var(--border)] bg-[var(--bg-card)] p-5">
             <p className="flex items-center gap-2 text-sm font-medium text-[var(--text-secondary)]">
               <ion-icon name="mail-outline" style={{ fontSize: "18px" }} />
               {t("accountPage.cards.emailAddress")}
@@ -158,12 +144,9 @@ export default function AccountPage() {
             <p className="mt-2 break-all text-xl font-semibold tracking-tight text-[var(--text-primary)]">
               {user.email}
             </p>
-            <p className="mt-3 text-sm leading-6 text-[var(--text-secondary)]">
-              {t("accountPage.cards.emailDescription")}
-            </p>
           </div>
 
-          <div className="rounded-2xl border border-[var(--border)] bg-[var(--bg-surface)] p-5">
+          <div className="rounded-2xl border border-[var(--border)] bg-[var(--bg-card)] p-5">
             <p className="flex items-center gap-2 text-sm font-medium text-[var(--text-secondary)]">
               <ion-icon name="lock-closed-outline" style={{ fontSize: "18px" }} />
               {t("accountPage.cards.accountRole")}
@@ -171,11 +154,14 @@ export default function AccountPage() {
             <p className="mt-2 text-xl font-semibold tracking-tight text-[var(--text-primary)]">
               {getRoleLabel(user.roles, t("accountPage.roleMember"))}
             </p>
-            <p className="mt-3 text-sm leading-6 text-[var(--text-secondary)]">
-              {t("accountPage.cards.memberSince", {
-                date: new Date(user.createdAt).toLocaleDateString(),
-              })}
-            </p>
+            {/* The first admin is created without a join date. */}
+            {new Date(user.createdAt).getFullYear() > 2000 && (
+              <p className="mt-3 text-sm leading-6 text-[var(--text-secondary)]">
+                {t("accountPage.cards.memberSince", {
+                  date: new Date(user.createdAt).toLocaleDateString(),
+                })}
+              </p>
+            )}
           </div>
         </div>
       </section>

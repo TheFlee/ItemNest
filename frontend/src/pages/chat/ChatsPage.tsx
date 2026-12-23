@@ -2,6 +2,8 @@ import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { getUserChats } from "../../api/chatApi";
 import { LLink } from "../../components/common/LLink";
+import ActionLink from "../../components/common/ActionLink";
+import PageHeader from "../../components/common/PageHeader";
 import PageState from "../../components/common/PageState";
 import { useAuth } from "../../context/AuthContext";
 import { useLangNavigate } from "../../hooks/useLangPath";
@@ -53,64 +55,22 @@ export default function ChatsPage() {
   }
 
   if (chats.length === 0) {
-    return <PageState isEmpty emptyMessage={t("chatsPage.empty")} />;
+    return (
+      <div className="space-y-6">
+        <PageHeader title={t("nav.messages")} />
+        <PageState
+          isEmpty
+          emptyMessage={t("chatsPage.empty")}
+          action={<ActionLink to="/">{t("chatsPage.browsePosts")}</ActionLink>}
+        />
+      </div>
+    );
   }
 
   return (
-    <div className="space-y-8">
-      {/* Page header */}
-      <section className="rounded-2xl border border-[var(--border)] bg-[var(--bg-card)] px-6 py-6 shadow-sm sm:px-8 sm:py-7">
-        <div className="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
-          <div>
-            <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[var(--text-secondary)]">
-              {t("chatsPage.badge")}
-            </p>
-            <h1 className="mt-2 flex items-center gap-2 text-3xl font-semibold tracking-tight text-[var(--text-primary)] sm:text-[2rem]">
-              <ion-icon name="chatbubbles-outline" style={{ fontSize: "32px" }} />
-              {t("chat.inbox")}
-            </h1>
-            <p className="mt-2 max-w-3xl text-sm leading-6 text-[var(--text-secondary)] sm:text-base">
-              {t("chatsPage.description")}
-            </p>
-          </div>
+    <div className="space-y-6">
+      <PageHeader title={t("nav.messages")} />
 
-          <div className="flex flex-wrap gap-3">
-            <LLink
-              to="/dashboard"
-              className="inline-flex items-center justify-center rounded-xl border border-[var(--border)] bg-[var(--bg-card)] px-4 py-2.5 text-sm font-semibold text-[var(--text-primary)] hover:border-[var(--border)] hover:bg-[var(--bg-surface)]"
-            >
-              {t("chatsPage.actions.backToDashboard")}
-            </LLink>
-          </div>
-        </div>
-
-        {/* Stat card */}
-        <div className="mt-6 grid gap-4 md:grid-cols-3">
-          <div className="rounded-2xl border border-[var(--border)] bg-[var(--bg-surface)] p-5">
-            <p className="text-sm font-medium text-[var(--text-secondary)]">
-              {t("chatsPage.cards.conversations")}
-            </p>
-            <p className="mt-2 text-3xl font-semibold tracking-tight text-[var(--text-primary)]">
-              {chats.length}
-            </p>
-            <p className="mt-3 text-sm leading-6 text-[var(--text-secondary)]">
-              {t("chatsPage.cards.conversationsDescription")}
-            </p>
-          </div>
-        </div>
-      </section>
-
-      {/* List header */}
-      <section className="flex flex-col gap-2">
-        <h2 className="text-xl font-semibold tracking-tight text-[var(--text-primary)]">
-          {t("chatsPage.list.title")}
-        </h2>
-        <p className="text-sm text-[var(--text-secondary)]">
-          {t("chatsPage.list.description")}
-        </p>
-      </section>
-
-      {/* Conversation cards */}
       <section className="grid gap-3">
         {chats.map((chat) => (
           <article
@@ -154,7 +114,7 @@ export default function ChatsPage() {
                 <p className="mt-2 text-sm text-[var(--text-secondary)]">
                   {chat.lastMessage
                     ? truncate(chat.lastMessage, 60)
-                    : t("chatsPage.list.noMessages")}
+                    : t("chatsPage.noMessages")}
                 </p>
               </div>
 

@@ -3,10 +3,12 @@ import { useTranslation } from "react-i18next";
 import { useLocation, useParams } from "react-router-dom";
 import { LLink } from "../../components/common/LLink";
 import { useLangNavigate } from "../../hooks/useLangPath";
+import { useReturnState } from "../../hooks/useReturnPath";
 import { getOrCreateChat } from "../../api/chatApi";
 import { addFavorite, removeFavorite } from "../../api/favoriteApi";
 import { deletePost, getPostBySlug, getPostMatches, updatePost } from "../../api/itemPostApi";
 import { createReport } from "../../api/reportApi";
+import { getCategoryLabel } from "../../utils/category";
 import PageState from "../../components/common/PageState";
 import FormTextarea from "../../components/forms/FormTextarea";
 import PostImageGallery from "../../components/posts/PostImageGallery";
@@ -36,6 +38,7 @@ export default function PostDetailsPage() {
   const { slug } = useParams();
   const location = useLocation();
   const langNavigate = useLangNavigate();
+  const returnState = useReturnState();
   const routeState = (location.state ?? {}) as LocationState;
   const { isAuthenticated } = useAuth();
 
@@ -291,7 +294,7 @@ export default function PostDetailsPage() {
                 <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-[var(--text-secondary)]">
                   {t("postDetails.fields.category")}
                 </p>
-                <p className="mt-1 text-sm font-medium text-[var(--text-primary)]">{post.categoryName}</p>
+                <p className="mt-1 text-sm font-medium text-[var(--text-primary)]">{getCategoryLabel(post.categoryName)}</p>
               </div>
 
               <div>
@@ -433,6 +436,7 @@ export default function PostDetailsPage() {
               {!isAuthenticated && (
                 <LLink
                   to="/login"
+                  state={returnState}
                   className={`${btnBase} text-white`}
                   style={{ background: typeColor }}
                 >

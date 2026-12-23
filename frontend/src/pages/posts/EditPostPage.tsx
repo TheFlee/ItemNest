@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { useParams } from "react-router-dom";
 import { getCategories } from "../../api/categoryApi";
 import { getPostBySlug, updatePost } from "../../api/itemPostApi";
+import { getCategoryLabel } from "../../utils/category";
 import PageState from "../../components/common/PageState";
 import FormInput from "../../components/forms/FormInput";
 import FormSelect from "../../components/forms/FormSelect";
@@ -101,10 +102,10 @@ export default function EditPostPage() {
   const categoryOptions = useMemo(
     () =>
       categories.map((category) => ({
-        label: category.name,
+        label: getCategoryLabel(category.name),
         value: category.id,
       })),
-    [categories]
+    [categories, t]
   );
 
   function updateField<K extends keyof EditPostFormState>(
@@ -284,7 +285,7 @@ export default function EditPostPage() {
               value={form.color}
               onChange={(value) => updateField("color", value)}
               options={itemColorOptions}
-              placeholder={t("common.allColors")}
+              placeholder={t("common.chooseColor")}
               required
             />
 
@@ -326,7 +327,7 @@ export default function EditPostPage() {
               value={form.categoryId}
               onChange={(value) => updateField("categoryId", value)}
               options={categoryOptions}
-              placeholder={t("common.allCategories")}
+              placeholder={t("common.chooseCategory")}
               required
             />
           </div>

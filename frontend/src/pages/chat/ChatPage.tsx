@@ -101,7 +101,7 @@ export default function ChatPage() {
             cursor: "pointer",
             flexShrink: 0,
           }}
-          aria-label="Back to chats"
+          aria-label={t("chatPage.back")}
         >
           <ion-icon name="arrow-back-outline" style={{ fontSize: "18px" }} />
         </button>

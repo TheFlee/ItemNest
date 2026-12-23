@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 
 interface PageStateProps {
@@ -5,9 +6,11 @@ interface PageStateProps {
   errorMessage?: string;
   emptyMessage?: string;
   isEmpty?: boolean;
+  /** Next step offered when there is nothing to show. */
+  action?: ReactNode;
 }
 
-export default function PageState({ isLoading, errorMessage, emptyMessage, isEmpty }: PageStateProps) {
+export default function PageState({ isLoading, errorMessage, emptyMessage, isEmpty, action }: PageStateProps) {
   const { t } = useTranslation();
 
   if (isLoading) {
@@ -38,12 +41,10 @@ export default function PageState({ isLoading, errorMessage, emptyMessage, isEmp
         <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-[var(--bg-surface)] text-[var(--text-secondary)]">
           <ion-icon name="search-outline" style={{ fontSize: "24px" }} />
         </div>
-        <p className="mt-4 text-base font-semibold text-[var(--text-primary)]">
-          {t("common.noDataFoundTitle")}
-        </p>
-        <p className="mt-2 max-w-sm text-sm leading-6 text-[var(--text-secondary)]">
+        <p className="mt-4 max-w-md text-base font-semibold text-[var(--text-primary)]">
           {emptyMessage ?? t("common.noDataFound")}
         </p>
+        {action && <div className="mt-5">{action}</div>}
       </div>
     );
   }

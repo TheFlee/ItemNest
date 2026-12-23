@@ -7,6 +7,7 @@ import {
   getAdminPosts,
   updateAdminPostStatus,
 } from "../../api/adminPostApi";
+import PageHeader from "../../components/common/PageHeader";
 import PageState from "../../components/common/PageState";
 import Pagination from "../../components/common/Pagination";
 import FormInput from "../../components/forms/FormInput";
@@ -15,6 +16,7 @@ import PostCardSkeleton from "../../components/posts/PostCardSkeleton";
 import type { Category } from "../../types/category";
 import type { ItemPost } from "../../types/post";
 import { buildFileUrl } from "../../utils/api";
+import { getCategoryLabel } from "../../utils/category";
 import { getApiErrorMessage } from "../../utils/error";
 import { matchesSearch } from "../../utils/search";
 import { formatDateTime } from "../../utils/format";
@@ -138,7 +140,7 @@ export default function AdminPostsPage() {
   const filteredPosts = useMemo(() => {
     const result = posts.filter((post) => {
       const matchesText = matchesSearch(
-        searchTerm, post.title, post.description, post.location, post.categoryName
+        searchTerm, post.title, post.description, post.location, post.categoryName, getCategoryLabel(post.categoryName)
       );
       const matchesOwner = matchesSearch(ownerSearch, post.userFullName);
       const matchesLocation = matchesSearch(location, post.location);
@@ -225,7 +227,7 @@ export default function AdminPostsPage() {
   const itemColorOptions = useMemo(() => getItemColorOptions(), [t]);
 
   const categoryOptions = categories.map((category) => ({
-    label: category.name,
+    label: getCategoryLabel(category.name),
     value: category.id,
   }));
 
@@ -245,60 +247,32 @@ export default function AdminPostsPage() {
 
   return (
     <div className="space-y-8">
-      <section className="rounded-2xl border border-[var(--border)] bg-[var(--bg-card)] px-6 py-6 shadow-sm sm:px-8 sm:py-7">
-        <div className="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
-          <div>
-            <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[var(--text-secondary)]">
-              {t("adminPages.posts.badge")}
-            </p>
-            <h1 className="mt-2 flex items-center gap-2 text-3xl font-semibold tracking-tight text-[var(--text-primary)] sm:text-[2rem]">
-              <ion-icon name="layers-outline" style={{ fontSize: "20px" }} />
-              {t("adminPages.posts.title")}
-            </h1>
-            <p className="mt-2 max-w-3xl text-sm leading-6 text-[var(--text-secondary)] sm:text-base">
-              {t("adminPages.posts.description")}
-            </p>
-          </div>
+      <PageHeader title={t("adminPages.posts.title")} />
 
-          <div className="flex flex-wrap gap-3">
-            <LLink
-              to="/admin/dashboard"
-              className="inline-flex items-center justify-center rounded-xl bg-[var(--accent)] px-4 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-[var(--accent-hover)]"
-            >
-              {t("adminPages.posts.backToDashboard")}
-            </LLink>
-            <LLink
-              to="/admin/reports"
-              className="inline-flex items-center justify-center rounded-xl border border-[var(--border)] bg-[var(--bg-card)] px-4 py-2.5 text-sm font-semibold text-[var(--text-primary)] hover:bg-[var(--bg-surface)]"
-            >
-              {t("adminPages.posts.openReports")}
-            </LLink>
-          </div>
-        </div>
-
-        <div className="mt-6 grid gap-4 md:grid-cols-4">
-          <div className="rounded-2xl border border-[var(--border)] bg-[var(--bg-surface)] p-5">
+      <section>
+        <div className="grid grid-cols-2 gap-4 md:grid-cols-4">
+          <div className="rounded-2xl border border-[var(--border)] bg-[var(--bg-card)] p-5">
             <p className="text-sm font-medium text-[var(--text-secondary)]">{t("adminPages.posts.totalPosts")}</p>
             <p className="mt-2 text-3xl font-semibold tracking-tight text-[var(--text-primary)]">
               {metrics.total}
             </p>
           </div>
 
-          <div className="rounded-2xl border border-[var(--border)] bg-[var(--bg-surface)] p-5">
+          <div className="rounded-2xl border border-[var(--border)] bg-[var(--bg-card)] p-5">
             <p className="text-sm font-medium text-[var(--text-secondary)]">{t("adminPages.posts.open")}</p>
             <p className="mt-2 text-3xl font-semibold tracking-tight text-[var(--text-primary)]">
               {metrics.open}
             </p>
           </div>
 
-          <div className="rounded-2xl border border-[var(--border)] bg-[var(--bg-surface)] p-5">
+          <div className="rounded-2xl border border-[var(--border)] bg-[var(--bg-card)] p-5">
             <p className="text-sm font-medium text-[var(--text-secondary)]">{t("adminPages.posts.returned")}</p>
             <p className="mt-2 text-3xl font-semibold tracking-tight text-[var(--text-primary)]">
               {metrics.returned}
             </p>
           </div>
 
-          <div className="rounded-2xl border border-[var(--border)] bg-[var(--bg-surface)] p-5">
+          <div className="rounded-2xl border border-[var(--border)] bg-[var(--bg-card)] p-5">
             <p className="text-sm font-medium text-[var(--text-secondary)]">{t("adminPages.posts.closed")}</p>
             <p className="mt-2 text-3xl font-semibold tracking-tight text-[var(--text-primary)]">
               {metrics.closed}
@@ -306,15 +280,12 @@ export default function AdminPostsPage() {
           </div>
         </div>
 
-        <section className="mt-6 rounded-2xl border border-[var(--border)] bg-[var(--bg-surface)] p-5">
+        <section className="mt-6 rounded-2xl border border-[var(--border)] bg-[var(--bg-card)] p-5">
           <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
             <div>
               <h2 className="text-xl font-semibold tracking-tight text-[var(--text-primary)]">
                 {t("adminPages.posts.filtersTitle")}
               </h2>
-              <p className="mt-1 text-sm text-[var(--text-secondary)]">
-                {t("adminPages.posts.filtersDescription")}
-              </p>
             </div>
 
             <div className="rounded-xl border border-[var(--border)] bg-[var(--bg-card)] px-4 py-3 text-right">
@@ -427,9 +398,6 @@ export default function AdminPostsPage() {
               <h2 className="text-xl font-semibold tracking-tight text-[var(--text-primary)]">
                 {t("adminPages.posts.platformPosts")}
               </h2>
-              <p className="text-sm text-[var(--text-secondary)]">
-                {t("adminPages.posts.platformPostsDescription")}
-              </p>
             </section>
 
             <section className="grid gap-4">
@@ -439,19 +407,13 @@ export default function AdminPostsPage() {
                   className="overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--bg-card)] shadow-sm"
                 >
                   <div className="flex flex-col lg:flex-row">
-                    <div className="h-56 w-full shrink-0 overflow-hidden bg-[var(--bg-surface)] lg:h-auto lg:w-80">
-                      {post.primaryImageUrl ? (
-                        <img
-                          src={buildFileUrl(post.primaryImageUrl)}
-                          alt={post.title}
-                          className="h-full w-full object-cover"
-                        />
-                      ) : (
-                        <div className="flex h-full min-h-56 items-center justify-center text-sm text-[var(--text-secondary)]">
-                          {t("adminPages.posts.noImage")}
-                        </div>
-                      )}
-                    </div>
+                    {post.primaryImageUrl && (
+                      <img
+                        src={buildFileUrl(post.primaryImageUrl)}
+                        alt={post.title}
+                        className="h-56 w-full shrink-0 object-cover lg:h-auto lg:w-72"
+                      />
+                    )}
 
                     <div className="flex flex-1 flex-col justify-between p-6">
                       <div>
@@ -460,9 +422,6 @@ export default function AdminPostsPage() {
                             <h2 className="text-2xl font-semibold tracking-tight text-[var(--text-primary)]">
                               {post.title}
                             </h2>
-                            <p className="mt-2 text-sm leading-6 text-[var(--text-secondary)]">
-                              {t("adminPages.posts.cardSubtitle")}
-                            </p>
                           </div>
 
                           <div className="flex flex-wrap gap-2">
@@ -494,7 +453,7 @@ export default function AdminPostsPage() {
                             <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[var(--text-secondary)]">
                               {t("adminPages.posts.category")}
                             </p>
-                            <p className="mt-1 font-medium text-[var(--text-primary)]">{post.categoryName}</p>
+                            <p className="mt-1 font-medium text-[var(--text-primary)]">{getCategoryLabel(post.categoryName)}</p>
                           </div>
 
                           <div>
