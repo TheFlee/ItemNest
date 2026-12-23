@@ -249,7 +249,6 @@ export default function HomePage() {
 
   return (
     <div className="space-y-6">
-      <title>{`${t("home.hero.title")} | ItemNest`}</title>
       <meta name="description" content={t("home.hero.subtitle")} />
       <meta property="og:title" content={`${t("home.hero.title")} | ItemNest`} />
       <meta property="og:description" content={t("home.hero.subtitle")} />

@@ -1,4 +1,5 @@
 import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
+import Page from "../components/common/Page";
 import ProtectedRoute from "../components/common/ProtectedRoute";
 import AuthLayout from "../layouts/AuthLayout";
 import MainLayout from "../layouts/MainLayout";
@@ -36,36 +37,36 @@ export default function AppRouter() {
 
         <Route path="/:lang" element={<LocaleLayout />}>
           <Route element={<MainLayout />}>
-            <Route index element={<HomePage />} />
+            <Route index element={<Page titleKey="nav.home"><HomePage /></Page>} />
             <Route path="posts/:slug" element={<PostDetailsPage />} />
           </Route>
 
           <Route element={<AuthLayout />}>
-            <Route path="login" element={<LoginPage />} />
-            <Route path="register" element={<RegisterPage />} />
+            <Route path="login" element={<Page titleKey="nav.login"><LoginPage /></Page>} />
+            <Route path="register" element={<Page titleKey="nav.register"><RegisterPage /></Page>} />
           </Route>
 
           <Route element={<ProtectedRoute />}>
             <Route element={<MainLayout />}>
-              <Route path="dashboard" element={<DashboardPage />} />
-              <Route path="account" element={<AccountPage />} />
-              <Route path="favorites" element={<FavoritesPage />} />
-              <Route path="my-posts" element={<MyPostsPage />} />
-              <Route path="create-post" element={<CreatePostPage />} />
-              <Route path="posts/:slug/edit" element={<EditPostPage />} />
-              <Route path="my-reports" element={<MyReportsPage />} />
-              <Route path="chats" element={<ChatsPage />} />
-              <Route path="chats/:chatId" element={<ChatPage />} />
+              <Route path="dashboard" element={<Page titleKey="nav.dashboard"><DashboardPage /></Page>} />
+              <Route path="account" element={<Page titleKey="nav.account"><AccountPage /></Page>} />
+              <Route path="favorites" element={<Page titleKey="nav.favorites"><FavoritesPage /></Page>} />
+              <Route path="my-posts" element={<Page titleKey="nav.myPosts"><MyPostsPage /></Page>} />
+              <Route path="create-post" element={<Page titleKey="nav.createPost"><CreatePostPage /></Page>} />
+              <Route path="posts/:slug/edit" element={<Page titleKey="editPostPage.title"><EditPostPage /></Page>} />
+              <Route path="my-reports" element={<Page titleKey="nav.myReports"><MyReportsPage /></Page>} />
+              <Route path="chats" element={<Page titleKey="chatsPage.title"><ChatsPage /></Page>} />
+              <Route path="chats/:chatId" element={<Page titleKey="chatPage.title"><ChatPage /></Page>} />
             </Route>
           </Route>
 
           <Route element={<ProtectedRoute allowedRoles={["Admin"]} />}>
             <Route element={<MainLayout />}>
-              <Route path="admin/dashboard" element={<AdminDashboardPage />} />
-              <Route path="admin/reports" element={<AdminReportsPage />} />
-              <Route path="admin/posts" element={<AdminPostsPage />} />
-              <Route path="admin/users" element={<AdminUsersPage />} />
-              <Route path="admin/categories" element={<AdminCategoriesPage />} />
+              <Route path="admin/dashboard" element={<Page titleKey="nav.adminDashboard"><AdminDashboardPage /></Page>} />
+              <Route path="admin/reports" element={<Page titleKey="nav.adminReports"><AdminReportsPage /></Page>} />
+              <Route path="admin/posts" element={<Page titleKey="nav.adminPosts"><AdminPostsPage /></Page>} />
+              <Route path="admin/users" element={<Page titleKey="nav.adminUsers"><AdminUsersPage /></Page>} />
+              <Route path="admin/categories" element={<Page titleKey="nav.adminCategories"><AdminCategoriesPage /></Page>} />
             </Route>
           </Route>
 
