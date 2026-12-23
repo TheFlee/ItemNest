@@ -60,6 +60,8 @@ const az = {
       passwordPlaceholder: "Şifrə yaradın",
       confirmPasswordPlaceholder: "Şifrəni təkrar yazın",
       orRegisterWithEmail: "Və ya e-poçt ilə qeydiyyatdan keçin",
+      passwordHint: "Ən azı {{count}} simvol",
+      passwordTooShort: "Şifrə ən azı {{count}} simvoldan ibarət olmalıdır.",
       passwordMismatch: "Şifrələr uyğun gəlmir.",
       submit: "Qeydiyyatdan keç",
       submitting: "Hesab yaradılır...",

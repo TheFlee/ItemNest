@@ -108,3 +108,27 @@ test("a normal login opens the posts", async () => {
 
   await waitFor(() => expect(window.location.pathname).toBe("/en"));
 });
+
+test("opening another page starts at its top", async () => {
+  auth.signedIn = false;
+  await open("/en/login");
+  expect(window.scrollTo).not.toHaveBeenCalled();
+
+  fireEvent.click(screen.getByRole("link", { name: "Register" }));
+
+  await waitFor(() => expect(window.location.pathname).toBe("/en/register"));
+  expect(window.scrollTo).toHaveBeenCalledWith({ top: 0, behavior: "instant" });
+});
+
+test("going back leaves the scroll position to the browser", async () => {
+  auth.signedIn = true;
+  await open("/en/favorites");
+  await waitFor(() => expect(document.title).toBe("Saved | ItemNest"));
+  vi.mocked(window.scrollTo).mockClear();
+
+  window.history.pushState({}, "", "/en/my-reports");
+  fireEvent.popState(window);
+
+  await waitFor(() => expect(document.title).toBe("My reports | ItemNest"));
+  expect(window.scrollTo).not.toHaveBeenCalled();
+});
