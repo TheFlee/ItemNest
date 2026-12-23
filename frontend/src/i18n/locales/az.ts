@@ -248,6 +248,13 @@ const az = {
     gold: "Qızılı",
   },
   postDetails: {
+    returned: {
+      count_one: "{{count}} əşya qaytarıb",
+      count_other: "{{count}} əşya qaytarıb",
+      question: "Əşyanı kim qaytardı?",
+      hint: "Bu, onun profilində qaytardığı əşyaların sayına əlavə olunacaq.",
+      nobody: "Başqası və ya özüm tapdım",
+    },
     posted: "Yerləşdirilib: {{time}}",
     descriptionTitle: "Təsvir",
     backToPosts: "Elanlara qayıt",

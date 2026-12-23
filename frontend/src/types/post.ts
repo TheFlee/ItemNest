@@ -22,6 +22,8 @@ export interface ItemPost {
   categoryName: string;
   userId: string;
   userFullName: string;
+  /** Items the author has returned to other people. Filled only when one post is loaded. */
+  userReturnedCount: number;
   primaryImageUrl: string;
   isOwner: boolean;
   isFavorited: boolean;
@@ -72,6 +74,8 @@ export interface UpdatePostRequest {
   /** In manats. Only lost posts have one. */
   reward: number | null;
   status: number;
+  /** Who brought a lost item back. */
+  returnedByUserId?: string;
 }
 
 export interface MatchedItemPost {

@@ -112,6 +112,11 @@ public class ItemNestDbContext : IdentityDbContext<AppUser, IdentityRole<Guid>, 
                   .HasForeignKey(x => x.UserId)
                   .OnDelete(DeleteBehavior.Cascade);
 
+            entity.HasOne<AppUser>()
+                  .WithMany()
+                  .HasForeignKey(x => x.ReturnedByUserId)
+                  .OnDelete(DeleteBehavior.SetNull);
+
             entity.HasOne(x => x.Category)
                   .WithMany(x => x.ItemPosts)
                   .HasForeignKey(x => x.CategoryId)

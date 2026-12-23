@@ -141,6 +141,9 @@ export default function AccountPage() {
             {new Date(user.createdAt).getFullYear() > 2000 && (
               <span>{t("accountPage.cards.memberSince", { date: formatDate(user.createdAt) })}</span>
             )}
+            {user.returnedCount > 0 && (
+              <span>{t("postDetails.returned.count", { count: user.returnedCount })}</span>
+            )}
           </p>
         </div>
       </div>

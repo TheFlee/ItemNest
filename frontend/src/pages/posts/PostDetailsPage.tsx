@@ -5,7 +5,7 @@ import { LLink } from "../../components/common/LLink";
 import { useLangNavigate } from "../../hooks/useLangPath";
 import { useReturnState } from "../../hooks/useReturnPath";
 import { getPostClaims } from "../../api/claimApi";
-import { getOrCreateChat } from "../../api/chatApi";
+import { getOrCreateChat, getUserChats } from "../../api/chatApi";
 import { addFavorite, removeFavorite } from "../../api/favoriteApi";
 import { deletePost, getPostBySlug, getPostMatches, updatePost } from "../../api/itemPostApi";
 import { createReport } from "../../api/reportApi";
@@ -18,6 +18,7 @@ import FormTextarea from "../../components/forms/FormTextarea";
 import PostImageGallery from "../../components/posts/PostImageGallery";
 import PostImageManager from "../../components/posts/PostImageManager";
 import { useAuth } from "../../context/AuthContext";
+import type { ChatItem } from "../../types/chat";
 import type { Claim } from "../../types/claim";
 import type { ItemPost, MatchedItemPost, UpdatePostRequest } from "../../types/post";
 import { buildFileUrl } from "../../utils/api";
@@ -49,13 +50,16 @@ export default function PostDetailsPage() {
   const [post, setPost] = useState<ItemPost | null>(null);
   const [matches, setMatches] = useState<MatchedItemPost[]>([]);
   const [claims, setClaims] = useState<Claim[]>([]);
-  const [showClaimForm, setShowClaimForm] = useState(false);
+  const [claimFormPostId, setClaimFormPostId] = useState("");
   const [isLoading, setIsLoading] = useState(true);
   const [isMatchesLoading, setIsMatchesLoading] = useState(false);
   const [isFavoriteSubmitting, setIsFavoriteSubmitting] = useState(false);
   const [isChatStarting, setIsChatStarting] = useState(false);
   const [isReportSubmitting, setIsReportSubmitting] = useState(false);
   const [statusSubmittingTo, setStatusSubmittingTo] = useState<number | null>(null);
+  /** Set while the owner of a lost item says which of these people brought it back. */
+  const [helpers, setHelpers] = useState<ChatItem[] | null>(null);
+  const [helperId, setHelperId] = useState("");
   const [isDeletingPost, setIsDeletingPost] = useState(false);
   const [errorMessage, setErrorMessage] = useState("");
   const [successMessage, setSuccessMessage] = useState("");
@@ -92,7 +96,6 @@ export default function PostDetailsPage() {
   useEffect(() => {
     let isCurrent = true;
     setClaims([]);
-    setShowClaimForm(false);
     if (claimablePostId) {
       getPostClaims(claimablePostId)
         .then((loaded) => { if (isCurrent) setClaims(loaded); })
@@ -148,15 +151,30 @@ export default function PostDetailsPage() {
     finally { setIsReportSubmitting(false); }
   }
 
-  async function handleUpdateStatus(nextStatus: number) {
+  async function handleMarkReturned() {
+    if (!post) return;
+    if (post.type === 0) {
+      setStatusSubmittingTo(1);
+      const chats = await getUserChats().catch(() => []);
+      setStatusSubmittingTo(null);
+      const people = chats.filter((chat) => chat.itemPostId === post.id);
+      if (people.length > 0) { setHelpers(people); return; }
+    }
+    if (window.confirm(t("postDetails.confirmations.markReturned"))) await saveStatus(1);
+  }
+
+  async function handleClosePost() {
+    if (window.confirm(t("postDetails.confirmations.closePost"))) await saveStatus(2);
+  }
+
+  async function saveStatus(nextStatus: number, returnedByUserId?: string) {
     if (!post || !post.isOwner) return;
     const request = buildUpdateRequest(nextStatus);
     if (!request) return;
-    const confirmMsg = nextStatus === 1 ? t("postDetails.confirmations.markReturned") : t("postDetails.confirmations.closePost");
-    if (!window.confirm(confirmMsg)) return;
     setErrorMessage(""); setSuccessMessage(""); setStatusSubmittingTo(nextStatus);
     try {
-      setPost(await updatePost(post.id, request));
+      setPost(await updatePost(post.id, { ...request, returnedByUserId }));
+      setHelpers(null);
       setSuccessMessage(nextStatus === 1 ? t("postDetails.messages.markedReturned") : t("postDetails.messages.closed"));
     } catch (error: any) { setErrorMessage(getApiErrorMessage(error)); }
     finally { setStatusSubmittingTo(null); }
@@ -186,6 +204,7 @@ export default function PostDetailsPage() {
   const isLost = post.type === 0;
   const myClaim = post.isOwner ? undefined : claims[0];
   const canClaim = !isLost && post.status === 0 && !myClaim;
+  const showClaimForm = claimFormPostId === post.id;
   const hasPhotos = post.images.length > 0;
   const swatch = getItemColorSwatch(post.color);
   const isOwnerBusy = statusSubmittingTo !== null || isDeletingPost;
@@ -305,15 +324,44 @@ export default function PostDetailsPage() {
                   <p className="text-sm text-[var(--text-secondary)]">
                     {t("postDetails.posted", { time: formatRelativeTime(post.createdAt) })}
                   </p>
+                  {post.userReturnedCount > 0 && (
+                    <p className="text-sm font-semibold text-[var(--success)]">
+                      {t("postDetails.returned.count", { count: post.userReturnedCount })}
+                    </p>
+                  )}
                 </div>
               </div>
 
               {post.isOwner && (
                 <div className="mt-5 space-y-3">
-                  {post.status !== 1 && (
+                  {helpers && (
+                    <form
+                      className="space-y-4 rounded-xl bg-[var(--bg-surface)] p-5"
+                      onSubmit={(event) => {
+                        event.preventDefault();
+                        void saveStatus(1, helperId || undefined);
+                      }}
+                    >
+                      <FormSelect
+                        label={t("postDetails.returned.question")}
+                        hint={t("postDetails.returned.hint")}
+                        value={helperId}
+                        onChange={setHelperId}
+                        placeholder={t("postDetails.returned.nobody")}
+                        options={helpers.map((chat) => ({ label: chat.otherUserFullName, value: chat.otherUserId }))}
+                      />
+                      <button type="submit" disabled={isOwnerBusy} className={primaryButton}>
+                        {t(statusSubmittingTo === 1 ? "common.saving" : "common.save")}
+                      </button>
+                      <button type="button" onClick={() => setHelpers(null)} className={secondaryButton}>
+                        {t("common.cancel")}
+                      </button>
+                    </form>
+                  )}
+                  {post.status !== 1 && !helpers && (
                     <button
                       type="button"
-                      onClick={() => void handleUpdateStatus(1)}
+                      onClick={() => void handleMarkReturned()}
                       disabled={isOwnerBusy}
                       className={primaryButton}
                     >
@@ -327,7 +375,7 @@ export default function PostDetailsPage() {
                     {post.status !== 2 && (
                       <button
                         type="button"
-                        onClick={() => void handleUpdateStatus(2)}
+                        onClick={() => void handleClosePost()}
                         disabled={isOwnerBusy}
                         className={textButton}
                       >
@@ -349,7 +397,7 @@ export default function PostDetailsPage() {
               {isAuthenticated && !post.isOwner && (
                 <div className="mt-5 space-y-3">
                   {canClaim && !showClaimForm && (
-                    <button type="button" onClick={() => setShowClaimForm(true)} className={primaryButton}>
+                    <button type="button" onClick={() => setClaimFormPostId(post.id)} className={primaryButton}>
                       {t("claim.action")}
                     </button>
                   )}

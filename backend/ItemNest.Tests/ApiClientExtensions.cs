@@ -74,7 +74,7 @@ public static class ApiClientExtensions
     }
 
     public static Task<HttpResponseMessage> SetStatusAsync(
-        this HttpClient client, ItemPostDto post, PostStatus status) =>
+        this HttpClient client, ItemPostDto post, PostStatus status, Guid? returnedByUserId = null) =>
         client.PutAsJsonAsync($"/api/itemposts/{post.Id}", new UpdateItemPostDto
         {
             Title = post.Title,
@@ -84,7 +84,8 @@ public static class ApiClientExtensions
             EventDate = post.EventDate,
             CategoryId = post.CategoryId,
             Reward = post.Reward,
-            Status = status
+            Status = status,
+            ReturnedByUserId = returnedByUserId
         });
 
     public static async Task<HubConnection> ConnectToChatAsync(this ApiFactory factory, AuthResponseDto auth)

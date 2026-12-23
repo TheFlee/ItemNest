@@ -116,6 +116,7 @@ public class ItemPostService : IItemPostService
 
         var dto = post.ToDto();
         await EnrichPostDtosAsync([dto], currentUserId);
+        dto.UserReturnedCount = await _context.CountReturnedAsync(dto.UserId);
 
         return dto;
     }
@@ -134,6 +135,7 @@ public class ItemPostService : IItemPostService
 
         var dto = post.ToDto();
         await EnrichPostDtosAsync([dto], currentUserId);
+        dto.UserReturnedCount = await _context.CountReturnedAsync(dto.UserId);
 
         return dto;
     }
@@ -172,7 +174,9 @@ public class ItemPostService : IItemPostService
         if (!categoryExists)
             throw new KeyNotFoundException("Category not found.");
 
+        var wasReturned = post.Status == PostStatus.Returned;
         dto.ApplyTo(post);
+        await SetReturnedByAsync(post, wasReturned, dto.ReturnedByUserId);
 
         await _context.SaveChangesAsync();
 
@@ -288,7 +292,9 @@ public class ItemPostService : IItemPostService
         if (post is null)
             throw new KeyNotFoundException("Post not found.");
 
+        var wasReturned = post.Status == PostStatus.Returned;
         post.Status = status;
+        await SetReturnedByAsync(post, wasReturned, null);
 
         await _context.SaveChangesAsync();
 
@@ -305,6 +311,32 @@ public class ItemPostService : IItemPostService
             throw new KeyNotFoundException("Post not found.");
 
         await DeletePostAsync(post);
+    }
+
+    private async Task SetReturnedByAsync(ItemPost post, bool wasReturned, Guid? helperId)
+    {
+        if (post.Status != PostStatus.Returned)
+        {
+            post.ReturnedByUserId = null;
+            return;
+        }
+
+        if (post.Type == PostType.Found)
+        {
+            if (!wasReturned && await _context.ItemClaims.AnyAsync(x =>
+                    x.ItemPostId == post.Id && x.Status == ClaimStatus.Accepted))
+                post.ReturnedByUserId = post.UserId;
+            return;
+        }
+
+        if (helperId is null)
+            return;
+
+        // The owner never starts a chat on their own post, so this also rules out naming themselves.
+        if (!await _context.Chats.AnyAsync(x => x.ItemPostId == post.Id && x.InitiatorUserId == helperId))
+            throw new InvalidOperationException("Choose someone who wrote to you about this post.");
+
+        post.ReturnedByUserId = helperId;
     }
 
     private async Task DeletePostAsync(ItemPost post)

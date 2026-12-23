@@ -17,6 +17,11 @@ public class ItemPost
     public DateTimeOffset CreatedAt { get; set; }
     public DateTimeOffset? UpdatedAt { get; set; }
     public string Slug { get; set; } = null!;
+    /// <summary>
+    /// Who gave the item back to its owner. Empty when no second person was involved, so that
+    /// nobody can raise their own returned count alone.
+    /// </summary>
+    public Guid? ReturnedByUserId { get; set; }
     public Guid UserId { get; set; }
     public AppUser User { get; set; } = null!;
     public int CategoryId { get; set; }

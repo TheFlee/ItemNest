@@ -108,6 +108,11 @@ public class UpdateItemPostDto
     /// </summary>
     /// <example>Returned</example>
     public PostStatus? Status { get; set; }
+
+    /// <summary>
+    /// Who brought a lost item back. Must have written to the owner about this post.
+    /// </summary>
+    public Guid? ReturnedByUserId { get; set; }
 }
 
 /// <summary>
@@ -210,6 +215,12 @@ public class ItemPostDto
     /// </summary>
     /// <example>Firudin Hesenli</example>
     public string UserFullName { get; set; } = string.Empty;
+
+    /// <summary>
+    /// How many items the post owner has returned to other people. Filled only when one post is requested.
+    /// </summary>
+    /// <example>3</example>
+    public int UserReturnedCount { get; set; }
 
     /// <summary>
     /// URL of the primary image attached to the post.

@@ -248,6 +248,13 @@ const en = {
     gold: "Gold",
   },
   postDetails: {
+    returned: {
+      count_one: "Returned {{count}} item",
+      count_other: "Returned {{count}} items",
+      question: "Who brought it back?",
+      hint: "We add it to the number of returned items on their profile.",
+      nobody: "Someone else, or I found it myself",
+    },
     posted: "Posted {{time}}",
     descriptionTitle: "Description",
     backToPosts: "Back to posts",

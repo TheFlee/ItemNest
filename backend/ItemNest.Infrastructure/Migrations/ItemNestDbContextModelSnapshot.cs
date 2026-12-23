@@ -356,6 +356,9 @@ namespace ItemNest.Infrastructure.Migrations
                         .HasMaxLength(200)
                         .HasColumnType("character varying(200)");
 
+                    b.Property<Guid?>("ReturnedByUserId")
+                        .HasColumnType("uuid");
+
                     b.Property<int?>("Reward")
                         .HasColumnType("integer");
 
@@ -384,6 +387,8 @@ namespace ItemNest.Infrastructure.Migrations
                     b.HasKey("Id");
 
                     b.HasIndex("CategoryId");
+
+                    b.HasIndex("ReturnedByUserId");
 
                     b.HasIndex("Slug")
                         .IsUnique();
@@ -669,6 +674,11 @@ namespace ItemNest.Infrastructure.Migrations
                         .HasForeignKey("CategoryId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
+
+                    b.HasOne("ItemNest.Domain.Entities.AppUser", null)
+                        .WithMany()
+                        .HasForeignKey("ReturnedByUserId")
+                        .OnDelete(DeleteBehavior.SetNull);
 
                     b.HasOne("ItemNest.Domain.Entities.AppUser", "User")
                         .WithMany("ItemPosts")
