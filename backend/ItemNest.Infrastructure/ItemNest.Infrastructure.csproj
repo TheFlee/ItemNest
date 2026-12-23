@@ -27,6 +27,7 @@
 
   <ItemGroup>
     <Folder Include="Configurations\" />
+    <EmbeddedResource Include="Seed\Photos\*.webp" />
   </ItemGroup>
   <ItemGroup>
 	<FrameworkReference Include="Microsoft.AspNetCore.App" />
