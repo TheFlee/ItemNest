@@ -1,5 +1,14 @@
 @import "tailwindcss";
 
+/* The thin strokes of Playfair's "ə" vanish at heading sizes, so only this letter comes from Noto Serif (OFL). */
+@font-face {
+  font-family: "Schwa";
+  src: url("./assets/fonts/noto-serif-schwa.woff2") format("woff2");
+  font-weight: 700;
+  size-adjust: 96%;
+  unicode-range: U+018F, U+0259;
+}
+
 :root {
   color-scheme: light;
   --bg: #faf8f5;
@@ -13,7 +22,7 @@
   --accent-fg: #ffffff;
   --destructive: #b91c1c;
   --success: #15803d;
-  --font-display: "Playfair Display", Georgia, serif;
+  --font-display: "Schwa", "Playfair Display", Georgia, serif;
   --font-body: "DM Sans", system-ui, sans-serif;
 }
 
