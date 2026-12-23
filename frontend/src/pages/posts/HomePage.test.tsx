@@ -75,3 +75,10 @@ test("a slow response for an older search does not replace newer results", async
   expect(screen.queryByText("newer")).not.toBeNull();
   expect(screen.queryByText("older")).toBeNull();
 });
+
+test("the browser tab shows the page title", async () => {
+  vi.mocked(getPosts).mockResolvedValue(page("any") as never);
+  openHome("/en");
+
+  await waitFor(() => expect(document.title).toBe("home.hero.title | ItemNest"));
+});

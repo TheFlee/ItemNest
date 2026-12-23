@@ -179,7 +179,7 @@ export default function PostDetailsPage() {
 
   return (
     <div className="space-y-6">
-      <title>{post.title} | ItemNest</title>
+      <title>{`${post.title} | ItemNest`}</title>
       <meta name="description" content={metaDescription} />
       <meta property="og:title" content={`${post.title} | ItemNest`} />
       <meta property="og:description" content={metaDescription} />
