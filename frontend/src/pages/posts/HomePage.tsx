@@ -6,16 +6,14 @@ import { getCategories } from "../../api/categoryApi";
 import { getPosts } from "../../api/itemPostApi";
 import ActionLink from "../../components/common/ActionLink";
 import PageState from "../../components/common/PageState";
+import PhotoCredit from "../../components/common/PhotoCredit";
 import Pagination from "../../components/common/Pagination";
-import FormInput from "../../components/forms/FormInput";
-import FormSelect from "../../components/forms/FormSelect";
 import PostCard from "../../components/posts/PostCard";
 import PostCardSkeleton from "../../components/posts/PostCardSkeleton";
 import { useAuth } from "../../context/AuthContext";
 import type { Category } from "../../types/category";
 import type { ItemPost, PostFilterParams } from "../../types/post";
-import { getCategoryLabel } from "../../utils/category";
-import { buildFileUrl } from "../../utils/api";
+import { getCategoryIcon, getCategoryLabel } from "../../utils/category";
 import { getApiErrorMessage } from "../../utils/error";
 
 function parseOptionalNumber(value: string | null): number | undefined {
@@ -52,19 +50,19 @@ export default function HomePage() {
   );
 
   const [posts, setPosts] = useState<ItemPost[]>([]);
-  const [heroPhotos, setHeroPhotos] = useState<string[]>([]);
   const [categories, setCategories] = useState<Category[]>([]);
   const [pageNumber, setPageNumber] = useState(
     Math.max(1, parseOptionalNumber(searchParams.get("page")) ?? 1)
   );
-  const [pageSize] = useState(9);
+  const [pageSize] = useState(12);
   const [totalPages, setTotalPages] = useState(1);
   const [totalCount, setTotalCount] = useState(0);
   const [isLoading, setIsLoading] = useState(true);
   const [errorMessage, setErrorMessage] = useState("");
   const [categoryErrorMessage, setCategoryErrorMessage] = useState("");
   const [filters, setFilters] = useState(initialFilters);
-  const [mobileFilterOpen, setMobileFilterOpen] = useState(false);
+  const [hasLoaded, setHasLoaded] = useState(false);
+  const [moreFiltersOpen, setMoreFiltersOpen] = useState(false);
   const resultsRef = useRef<HTMLElement>(null);
 
   useEffect(() => {
@@ -113,17 +111,15 @@ export default function HomePage() {
         if (!isCurrent) return;
 
         setPosts(response.items);
-        setHeroPhotos((current) =>
-          current.length > 0
-            ? current
-            : [...new Set(response.items.map((post) => post.primaryImageUrl).filter(Boolean))].slice(-3)
-        );
         setTotalPages(response.totalPages);
         setTotalCount(response.totalCount);
       } catch (error: any) {
         if (isCurrent) setErrorMessage(getApiErrorMessage(error));
       } finally {
-        if (isCurrent) setIsLoading(false);
+        if (isCurrent) {
+          setIsLoading(false);
+          setHasLoaded(true);
+        }
       }
     }
 
@@ -188,8 +184,11 @@ export default function HomePage() {
   function handleApplyFilters(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     updateSearchParams(filters, 1);
-    setMobileFilterOpen(false);
     showResults();
+  }
+
+  function chooseFilter(choice: Partial<typeof filters>) {
+    updateSearchParams({ ...filters, ...choice });
   }
 
   function handleClearFilters() {
@@ -212,11 +211,6 @@ export default function HomePage() {
     updateSearchParams(filters, nextPage);
     showResults();
   }
-
-  const categoryOptions = categories.map((category) => ({
-    label: getCategoryLabel(category.name),
-    value: category.id,
-  }));
 
   const postTypeOptions = [
     { label: t("post.lost"), value: 0 },
@@ -255,20 +249,24 @@ export default function HomePage() {
     { label: t("common.titleDesc"), value: "title-desc" },
   ];
 
-  const hasAnyFilter =
+  const isFiltered =
     Boolean(filters.searchTerm) ||
     Boolean(filters.location) ||
     typeof filters.type === "number" ||
     (isAdmin && typeof filters.status === "number") ||
     typeof filters.color === "number" ||
-    typeof filters.categoryId === "number" ||
-    filters.sortValue !== "createdAt-desc";
+    typeof filters.categoryId === "number";
+
+  // Filters are useless on a site that has no posts at all.
+  const showFilters = isFiltered || (hasLoaded && (totalCount > 0 || Boolean(errorMessage)));
 
   const searchForm = (
     <form
       role="search"
       onSubmit={handleApplyFilters}
-      className="flex items-center gap-2 rounded-2xl border border-[var(--border)] bg-white p-2 pl-4 transition focus-within:border-[var(--accent)]"
+      className={`flex items-center gap-2 rounded-xl bg-white p-1.5 pl-4 ${
+        user ? "border border-[var(--border)] focus-within:border-[var(--text-primary)]" : ""
+      }`}
     >
       <ion-icon name="search-outline" style={{ fontSize: "20px", color: "var(--text-secondary)", flexShrink: 0 }} />
       <input
@@ -280,83 +278,28 @@ export default function HomePage() {
         }}
         aria-label={t("common.search")}
         placeholder={t("home.searchPlaceholder")}
-        className="min-w-0 flex-1 bg-transparent py-2 text-base text-[var(--text-primary)] outline-none placeholder:text-[var(--text-secondary)]"
+        className="min-w-0 flex-1 bg-transparent py-2.5 text-base text-[var(--text-primary)] outline-none placeholder:text-[var(--text-secondary)] focus-visible:shadow-none"
       />
       <button
         type="submit"
-        className="shrink-0 rounded-xl bg-[var(--accent)] px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-[var(--accent-hover)]"
+        className="shrink-0 rounded-lg bg-[var(--accent)] px-6 py-3 text-sm font-semibold text-white hover:bg-[var(--accent-hover)]"
       >
         {t("common.search")}
       </button>
     </form>
   );
 
+  const postButton =
+    "inline-flex items-center rounded-xl border border-white/60 px-5 py-3 text-sm font-semibold text-white hover:bg-white hover:text-[var(--text-primary)]";
+
   return (
-    <div className="space-y-6">
+    <div>
       <meta name="description" content={t("home.hero.subtitle")} />
       <meta property="og:title" content={`${t("home.hero.title")} | ItemNest`} />
       <meta property="og:description" content={t("home.hero.subtitle")} />
       <meta property="og:type" content="website" />
 
-      {/* ── Guest hero ──────────────────────────────────────────────── */}
-      {!user && (
-        <section className="rounded-3xl bg-[#f8e8d6]">
-          <div className="grid grid-cols-1 items-center gap-10 px-5 py-10 sm:px-8 sm:py-14 lg:grid-cols-[1.1fr_1fr] lg:gap-14 lg:px-14">
-            {/* Left: editorial content */}
-            <div className="max-w-2xl">
-              {/* Headline */}
-              <h1
-                className="whitespace-pre-line text-4xl font-bold leading-[1.1] tracking-tight text-[var(--text-primary)] sm:text-5xl"
-                style={{ fontFamily: "var(--font-display)" }}
-              >
-                {t("authLayout.headline")}
-              </h1>
-
-              <p className="mt-5 max-w-lg text-base leading-7 text-[var(--text-secondary)]">
-                {t("home.hero.subtitle")}
-              </p>
-
-              <div className="mt-7">{searchForm}</div>
-
-              <div className="mt-5 flex flex-wrap items-center gap-3">
-                <LLink
-                  to="/create-post?type=lost"
-                  className="inline-flex items-center gap-2 rounded-xl border border-[var(--border)] bg-white px-5 py-3 text-sm font-semibold text-[var(--text-primary)] hover:border-[var(--accent)]"
-                >
-                  <ion-icon name="help-circle-outline" style={{ fontSize: "17px" }} />
-                  {t("home.hero.ctaLost")}
-                </LLink>
-                <LLink
-                  to="/create-post?type=found"
-                  className="inline-flex items-center gap-2 rounded-xl border border-[var(--border)] bg-white px-5 py-3 text-sm font-semibold text-[var(--text-primary)] hover:border-[var(--accent)]"
-                >
-                  <ion-icon name="hand-left-outline" style={{ fontSize: "17px" }} />
-                  {t("home.hero.ctaFound")}
-                </LLink>
-              </div>
-            </div>
-
-            {/* Right: what people are looking for right now */}
-            {heroPhotos.length === 3 ? (
-              <div aria-hidden="true" className="hidden grid-cols-2 grid-rows-2 gap-3 lg:grid">
-                {heroPhotos.map((url, index) => (
-                  <img
-                    key={url}
-                    src={buildFileUrl(url)}
-                    alt=""
-                    className={`w-full rounded-2xl object-cover ${index === 0 ? "row-span-2 h-[23.75rem]" : "h-46"}`}
-                  />
-                ))}
-              </div>
-            ) : (
-              <img src="/auth.webp" alt="" className="hidden h-[23.75rem] w-full rounded-2xl object-cover lg:block" />
-            )}
-          </div>
-        </section>
-      )}
-
-      {/* ── Signed-in header ────────────────────────────────────────── */}
-      {user && (
+      {user ? (
         <section className="space-y-4">
           <h1
             className="text-3xl font-bold tracking-tight text-[var(--text-primary)]"
@@ -366,170 +309,204 @@ export default function HomePage() {
           </h1>
           {searchForm}
         </section>
+      ) : (
+        /* Edge to edge, outside the page column. */
+        <section className="relative -mt-6 ml-[calc(50%-50vw)] w-screen bg-[#1c1a17]">
+          <img
+            src="/shirvanshahs-palace.webp"
+            alt=""
+            fetchPriority="high"
+            className="absolute inset-0 h-full w-full object-cover object-[72%_15%] lg:object-[50%_15%]"
+          />
+          <div className="absolute inset-0 bg-[linear-gradient(0deg,rgba(28,26,23,0.75),rgba(28,26,23,0.55))] lg:bg-[linear-gradient(0deg,rgba(28,26,23,0.6)_0%,transparent_22%),linear-gradient(90deg,rgba(28,26,23,0.92)_0%,rgba(28,26,23,0.8)_36%,transparent_68%)]" />
+          <div className="relative mx-auto flex min-h-[32rem] w-full max-w-[88rem] flex-col justify-between px-4 pb-5 pt-16 sm:px-6 lg:min-h-[38rem] lg:px-8 lg:pt-28">
+            <div className="max-w-2xl">
+              <h1
+                className="whitespace-pre-line text-[2.6rem] font-bold leading-[1.05] tracking-tight text-white sm:text-6xl lg:text-7xl"
+                style={{ fontFamily: "var(--font-display)" }}
+              >
+                {t("authLayout.headline")}
+              </h1>
+              <p className="mt-5 max-w-lg text-base leading-7 text-white/90 sm:text-lg">{t("home.hero.subtitle")}</p>
+              <div className="mt-8">{searchForm}</div>
+              <div className="mt-4 flex flex-wrap gap-3">
+                <LLink to="/create-post?type=lost" className={postButton}>{t("home.hero.ctaLost")}</LLink>
+                <LLink to="/create-post?type=found" className={postButton}>{t("home.hero.ctaFound")}</LLink>
+              </div>
+            </div>
+            <div className="mt-12 lg:self-end">
+              <PhotoCredit
+                place={t("home.hero.place")}
+                author="Petar Milošević"
+                page="https://commons.wikimedia.org/wiki/File:Palace_of_the_Shirvanshahs,_Baku_(%C5%9Eirvan%C5%9Fahlar_saray%C4%B1).jpg"
+              />
+            </div>
+          </div>
+        </section>
       )}
 
-      {/* ── Mobile filter toggle ─────────────────────────────────────── */}
-      <div className="xl:hidden">
-        <button
-          type="button"
-          onClick={() => setMobileFilterOpen((o) => !o)}
-          className="inline-flex items-center gap-2.5 rounded-full border border-[var(--border)] bg-[var(--bg-card)] px-5 py-2.5 text-sm font-semibold text-[var(--text-primary)] transition hover:border-[var(--accent)]/40 hover:bg-[var(--bg-surface)]"
-        >
-          <ion-icon
-            name={mobileFilterOpen ? "close-outline" : "options-outline"}
-            style={{ fontSize: "15px" }}
-          />
-          {mobileFilterOpen ? t("home.hideFilters") : t("home.showFilters")}
-          {hasAnyFilter && (
-            <span className="flex h-4 w-4 items-center justify-center rounded-full bg-[var(--accent)] text-[9px] font-bold text-white">
-              !
-            </span>
-          )}
-        </button>
-      </div>
-
-      <div className="grid gap-6 xl:grid-cols-[17rem_minmax(0,1fr)] xl:gap-10">
-
-        {/* ── Filter sidebar ───────────────────────────────────────── */}
-        <aside className={`self-start xl:sticky xl:top-4 ${mobileFilterOpen ? "block" : "hidden xl:block"}`}>
-          <section className="overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--bg-card)]">
-
-            <div className="flex items-baseline justify-between px-5 pt-5">
-              <h2 className="text-lg font-semibold text-[var(--text-primary)]">{t("common.filters")}</h2>
-              <p className="text-sm text-[var(--text-secondary)]">{t("home.resultCount", { count: totalCount })}</p>
+      <section ref={resultsRef} className={`scroll-mt-4 ${user ? "mt-8" : "mt-12"}`}>
+        {showFilters && (
+          <div className="mb-8">
+            <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
+              <h2
+                className="text-3xl font-bold tracking-tight text-[var(--text-primary)]"
+                style={{ fontFamily: "var(--font-display)" }}
+              >
+                {isFiltered ? t("home.resultCount", { count: totalCount }) : t("home.latest")}
+              </h2>
+              <FilterSelect
+                label={t("common.sortBy")}
+                value={filters.sortValue}
+                onChange={(value) => chooseFilter({ sortValue: value })}
+                options={sortByOptions}
+              />
             </div>
 
-            {/* Form */}
-            <form className="space-y-4 p-5" onSubmit={handleApplyFilters}>
-              <FormInput
-                label={t("common.location")}
+            {/* Categories */}
+            <div className="mt-6 flex gap-1 overflow-x-auto overflow-y-hidden border-b [scrollbar-width:none] border-[var(--border)]">
+              {[{ id: undefined, name: "" }, ...categories].map(({ id, name }) => {
+                const isChosen = filters.categoryId === id;
+                return (
+                  <button
+                    key={id ?? "all"}
+                    type="button"
+                    aria-pressed={isChosen}
+                    onClick={() => chooseFilter({ categoryId: id })}
+                    className={`flex shrink-0 items-center gap-2 border-b-2 px-3 pb-3 pt-2 text-sm font-medium first:pl-0 ${
+                      isChosen
+                        ? "border-[var(--text-primary)] text-[var(--text-primary)]"
+                        : "border-transparent text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+                    }`}
+                  >
+                    {name && <ion-icon name={getCategoryIcon(name)} style={{ fontSize: "18px" }} />}
+                    {name ? getCategoryLabel(name) : t("common.allCategories")}
+                  </button>
+                );
+              })}
+            </div>
+            {categoryErrorMessage && (
+              <p className="mt-3 text-sm text-[var(--destructive)]">{t("home.categoriesLoadFailed")}</p>
+            )}
+
+            <button
+              type="button"
+              aria-expanded={moreFiltersOpen}
+              onClick={() => setMoreFiltersOpen((open) => !open)}
+              className="mt-4 inline-flex items-center gap-2 text-sm font-semibold text-[var(--text-primary)] sm:hidden"
+            >
+              <ion-icon name="options-outline" style={{ fontSize: "17px" }} />
+              {t("common.filters")}
+            </button>
+
+            <form
+              onSubmit={handleApplyFilters}
+              className={`mt-4 flex-wrap items-center gap-2 sm:flex ${moreFiltersOpen ? "flex" : "hidden"}`}
+            >
+              <input
                 value={filters.location}
-                onChange={(value) => changeFilters((c) => ({ ...c, location: value }))}
+                onChange={(event) => {
+                  const location = event.target.value;
+                  changeFilters((c) => ({ ...c, location }));
+                }}
+                aria-label={t("common.location")}
                 placeholder={t("home.locationPlaceholder")}
-                icon="location-outline"
+                className="h-10 w-full rounded-lg border border-[var(--border)] bg-white px-3.5 text-sm outline-none placeholder:text-[var(--text-secondary)] focus:border-[var(--text-primary)] sm:w-60"
               />
-              <FormSelect
+              <FilterSelect
                 label={t("common.type")}
                 value={filters.type ?? ""}
-                onChange={(value) => changeFilters((c) => ({ ...c, type: value === "" ? undefined : Number(value) }))}
+                onChange={(value) => chooseFilter({ type: parseOptionalNumber(value) })}
                 options={postTypeOptions}
                 placeholder={t("common.allTypes")}
               />
+              <FilterSelect
+                label={t("common.color")}
+                value={filters.color ?? ""}
+                onChange={(value) => chooseFilter({ color: parseOptionalNumber(value) })}
+                options={itemColorOptions}
+                placeholder={t("common.allColors")}
+              />
               {isAdmin && (
-                <FormSelect
+                <FilterSelect
                   label={t("common.status")}
                   value={filters.status ?? ""}
-                  onChange={(value) => changeFilters((c) => ({ ...c, status: value === "" ? undefined : Number(value) }))}
+                  onChange={(value) => chooseFilter({ status: parseOptionalNumber(value) })}
                   options={postStatusOptions}
                   placeholder={t("common.allStatuses")}
                 />
               )}
-              <FormSelect
-                label={t("common.category")}
-                value={filters.categoryId ?? ""}
-                onChange={(value) => changeFilters((c) => ({ ...c, categoryId: value === "" ? undefined : Number(value) }))}
-                options={categoryOptions}
-                placeholder={t("common.allCategories")}
-              />
-              <FormSelect
-                label={t("common.color")}
-                value={filters.color ?? ""}
-                onChange={(value) => changeFilters((c) => ({ ...c, color: value === "" ? undefined : Number(value) }))}
-                options={itemColorOptions}
-                placeholder={t("common.allColors")}
-              />
-              <FormSelect
-                label={t("common.sortBy")}
-                value={filters.sortValue}
-                onChange={(value) => changeFilters((c) => ({ ...c, sortValue: value }))}
-                options={sortByOptions}
-              />
-
-              <div className="flex flex-col gap-2 pt-2">
-                <button
-                  type="submit"
-                  className="inline-flex w-full items-center justify-center gap-1.5 rounded-xl bg-[var(--accent)] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[var(--accent-hover)]"
-                >
-                  {t("common.applyFilters")}
-                </button>
+              {isFiltered && (
                 <button
                   type="button"
                   onClick={handleClearFilters}
-                  className="inline-flex w-full items-center justify-center rounded-xl border border-[var(--border)] bg-transparent px-4 py-2.5 text-sm font-semibold text-[var(--text-secondary)] transition hover:bg-[var(--bg-surface)] hover:text-[var(--text-primary)]"
+                  className="h-10 rounded-lg px-3 text-sm font-semibold text-[var(--accent)] hover:underline"
                 >
                   {t("common.clearFilters")}
                 </button>
-              </div>
+              )}
             </form>
+          </div>
+        )}
 
-            {categoryErrorMessage && (
-              <div className="mx-5 mb-5 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2.5 text-xs text-amber-800">
-                {t("home.categoriesLoadFailed")}
-              </div>
-            )}
-          </section>
-        </aside>
-
-        {/* ── Posts section ────────────────────────────────────────── */}
-        <section ref={resultsRef} className="scroll-mt-4 space-y-4">
-
-          {/* Active filters banner */}
-          {hasAnyFilter && (
-            <div className="flex items-center gap-2.5 rounded-xl border border-[var(--accent)]/20 bg-[var(--accent)]/5 px-4 py-2.5">
-              <ion-icon name="funnel" style={{ fontSize: "13px", color: "var(--accent)" }} />
-              <span className="flex-1 text-xs font-medium text-[var(--text-secondary)]">
-                {t("home.customFiltersActive")}
-              </span>
-              <button
-                type="button"
-                onClick={handleClearFilters}
-                className="shrink-0 text-xs font-semibold text-[var(--accent)] transition hover:text-[var(--accent-hover)]"
-              >
-                {t("common.clearFilters")}
-              </button>
+        {isLoading ? (
+          <PostCardSkeleton />
+        ) : errorMessage ? (
+          <PageState errorMessage={errorMessage} />
+        ) : posts.length === 0 ? (
+          <div className="py-10">
+            <h2
+              className="text-3xl font-bold tracking-tight text-[var(--text-primary)]"
+              style={{ fontFamily: "var(--font-display)" }}
+            >
+              {isFiltered ? t("home.noFilteredResults") : t("home.noPosts")}
+            </h2>
+            <p className="mt-3 max-w-xl text-base leading-7 text-[var(--text-secondary)]">
+              {isFiltered ? t("home.noFilteredResultsHint") : t("home.noPostsHint")}
+            </p>
+            <div className="mt-6">
+              <ActionLink to="/create-post">{t("nav.createPost")}</ActionLink>
             </div>
-          )}
-
-          {isLoading ? (
-            <PostCardSkeleton />
-          ) : (
-            <PageState
-              isLoading={false}
-              errorMessage={errorMessage}
-              isEmpty={!errorMessage && posts.length === 0}
-              emptyMessage={hasAnyFilter ? t("home.noFilteredResults") : t("home.noPosts")}
-              action={
-                hasAnyFilter ? (
-                  <button
-                    type="button"
-                    onClick={handleClearFilters}
-                    className="inline-flex items-center justify-center rounded-xl bg-[var(--accent)] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[var(--accent-hover)]"
-                  >
-                    {t("common.clearFilters")}
-                  </button>
-                ) : (
-                  <ActionLink to="/create-post">{t("nav.createPost")}</ActionLink>
-                )
-              }
-            />
-          )}
-
-          {!isLoading && !errorMessage && posts.length > 0 && (
-            <>
-              <div className="grid gap-x-6 gap-y-10 sm:grid-cols-2 lg:grid-cols-3">
-                {posts.map((post) => (
-                  <PostCard key={post.id} post={post} />
-                ))}
-              </div>
-              <Pagination
-                pageNumber={pageNumber}
-                totalPages={totalPages}
-                onPageChange={handlePageChange}
-              />
-            </>
-          )}
-        </section>
-      </div>
+          </div>
+        ) : (
+          <>
+            <div className="grid gap-x-6 gap-y-10 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+              {posts.map((post) => (
+                <PostCard key={post.id} post={post} />
+              ))}
+            </div>
+            <Pagination pageNumber={pageNumber} totalPages={totalPages} onPageChange={handlePageChange} />
+          </>
+        )}
+      </section>
     </div>
+  );
+}
+
+interface FilterSelectProps {
+  label: string;
+  value: string | number;
+  onChange: (value: string) => void;
+  options: { label: string; value: string | number }[];
+  placeholder?: string;
+}
+
+function FilterSelect({ label, value, onChange, options, placeholder }: FilterSelectProps) {
+  const isChosen = Boolean(placeholder) && value !== "";
+
+  return (
+    <select
+      aria-label={label}
+      value={value}
+      onChange={(event) => onChange(event.target.value)}
+      className={`select h-10 rounded-lg border bg-white pl-3.5 text-sm text-[var(--text-primary)] outline-none hover:border-[var(--text-secondary)] ${
+        isChosen ? "border-[var(--text-primary)] font-semibold" : "border-[var(--border)]"
+      }`}
+    >
+      {placeholder && <option value="">{placeholder}</option>}
+      {options.map((option) => (
+        <option key={option.value} value={option.value}>{option.label}</option>
+      ))}
+    </select>
   );
 }

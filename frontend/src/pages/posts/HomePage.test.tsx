@@ -6,7 +6,7 @@ import type { PostFilterParams } from "../../types/post";
 import HomePage from "./HomePage";
 
 vi.mock("../../api/itemPostApi", () => ({ getPosts: vi.fn() }));
-vi.mock("../../api/categoryApi", () => ({ getCategories: vi.fn(async () => []) }));
+vi.mock("../../api/categoryApi", () => ({ getCategories: vi.fn(async () => [{ id: 3, name: "Keys" }]) }));
 vi.mock("../../context/AuthContext", () => ({ useAuth: () => ({ user: null }) }));
 vi.mock("react-i18next", async (importOriginal) => {
   const t = (key: string) => key;
@@ -89,4 +89,33 @@ test("there is one search box", async () => {
   openHome("/en");
 
   expect(await screen.findAllByPlaceholderText("home.searchPlaceholder")).toHaveLength(1);
+});
+
+test("choosing a category shows its posts and keeps the choice in the address", async () => {
+  vi.mocked(getPosts).mockResolvedValue(page("any") as never);
+  openHome("/en?page=3");
+
+  fireEvent.click(await screen.findByRole("button", { name: "Keys" }));
+
+  await waitFor(() =>
+    expect(getPosts).toHaveBeenLastCalledWith(expect.objectContaining({ categoryId: 3, pageNumber: 1 }))
+  );
+  expect(screen.getByRole("button", { name: "Keys" }).getAttribute("aria-pressed")).toBe("true");
+});
+
+test("a site without posts does not offer filters", async () => {
+  vi.mocked(getPosts).mockResolvedValue({ ...page("any"), items: [], totalCount: 0, totalPages: 0 } as never);
+  openHome("/en");
+
+  expect(await screen.findByText("home.noPosts")).not.toBeNull();
+  expect(screen.queryByRole("button", { name: "Keys" })).toBeNull();
+  expect(screen.queryByRole("combobox")).toBeNull();
+});
+
+test("filters stay when they match nothing", async () => {
+  vi.mocked(getPosts).mockResolvedValue({ ...page("any"), items: [], totalCount: 0, totalPages: 0 } as never);
+  openHome("/en?categoryId=3");
+
+  expect(await screen.findByText("home.noFilteredResults")).not.toBeNull();
+  expect(await screen.findByRole("button", { name: "Keys" })).not.toBeNull();
 });

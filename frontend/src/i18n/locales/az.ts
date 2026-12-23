@@ -30,6 +30,7 @@ const az = {
     closeMenu: "Menyunu bağla",
   },
   authLayout: {
+    place: "Sahil metro stansiyası, Bakı",
     headline: "Bir şey itirdiniz?\nBir şey tapdınız?",
   },
   auth: {
@@ -86,7 +87,6 @@ const az = {
     category: "Kateqoriya",
     color: "Rəng",
     sortBy: "Sıralama",
-    applyFilters: "Filtrləri tətbiq et",
     clearFilters: "Filtrləri təmizlə",
     allTypes: "Bütün növlər",
     allStatuses: "Bütün statuslar",
@@ -113,18 +113,18 @@ const az = {
     locationPlaceholder: "Şəhər, rayon, məkan",
     categoriesLoadFailed:
       "Kateqoriyaları hazırda yükləmək olmadı. Yenə də elanlara baxa bilərsiniz.",
-    customFiltersActive: "Xüsusi filtrlər aktivdir.",
-    noFilteredResults:
-      "Hazırkı filtrlərə uyğun elan tapılmadı. Daha geniş meyar yoxlayın.",
-    noPosts: "Hələ elan yoxdur.",
+    noFilteredResults: "Axtarışınıza uyğun elan yoxdur",
+    noFilteredResultsHint: "Daha az filtr seçin. Əşyanızı özünüz də paylaşa bilərsiniz ki, başqaları onu tapsın.",
+    latest: "Son elanlar",
+    noPosts: "Hələ elan yoxdur",
+    noPostsHint: "İtmiş və tapılmış əşyalar burada görünəcək. Öz elanınızı paylaşın, əşyanı tanıyanlar sizə birbaşa yazsın.",
     hero: {
+      place: "Şirvanşahlar sarayı, Bakı",
       title: "Nəsə itirdiniz? Nəsə tapdınız?",
       subtitle: "İtirdiyiniz və ya tapdığınız əşyanı paylaşın, elanlarda axtarın, sahibinə və ya tapana birbaşa yazın.",
       ctaLost: "Nəsə itirmişəm",
       ctaFound: "Nəsə tapmışam",
     },
-    showFilters: "Filtrləri göstər",
-    hideFilters: "Filtrləri gizlət",
   },
   postImageManager: {
     title: "Şəkillər",

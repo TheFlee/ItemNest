@@ -30,6 +30,7 @@ const en = {
     closeMenu: "Close menu",
   },
   authLayout: {
+    place: "Sahil metro station, Baku",
     headline: "Lost something?\nFound something?",
   },
   auth: {
@@ -86,7 +87,6 @@ const en = {
     category: "Category",
     color: "Color",
     sortBy: "Sort by",
-    applyFilters: "Apply filters",
     clearFilters: "Clear filters",
     allTypes: "All types",
     allStatuses: "All statuses",
@@ -113,18 +113,18 @@ const en = {
     locationPlaceholder: "City, district, place",
     categoriesLoadFailed:
       "Categories could not be loaded right now. You can still browse posts.",
-    customFiltersActive: "Custom filters are active.",
-    noFilteredResults:
-      "No posts matched your current filters. Try broader criteria.",
-    noPosts: "There are no posts yet.",
+    noFilteredResults: "Nothing matches your search",
+    noFilteredResultsHint: "Try fewer filters. You can also post your item, so others can find it.",
+    latest: "Latest posts",
+    noPosts: "No posts yet",
+    noPostsHint: "Lost and found items will appear here. Post yours, and people who recognise it can message you directly.",
     hero: {
+      place: "Palace of the Shirvanshahs, Baku",
       title: "Lost something? Found something?",
       subtitle: "Post what you lost or found, search other posts, and message the owner or finder directly.",
       ctaLost: "I lost something",
       ctaFound: "I found something",
     },
-    showFilters: "Show filters",
-    hideFilters: "Hide filters",
   },
   postImageManager: {
     title: "Photos",

@@ -26,7 +26,7 @@ export default function LanguageSwitcher() {
     <div
       role="group"
       aria-label={t("language.label")}
-      className="flex shrink-0 rounded-xl border border-[var(--border)] bg-[var(--bg-card)] p-1"
+      className="flex shrink-0"
     >
       {languageOptions.map((option) => {
         const isActive = option.value === activeLanguage;
@@ -38,10 +38,10 @@ export default function LanguageSwitcher() {
             aria-pressed={isActive}
             onClick={() => handleLanguageChange(option.value)}
             className={[
-              "rounded-lg px-2.5 py-1.5 text-sm font-medium transition",
+              "rounded-lg px-2 py-2 text-sm font-medium",
               isActive
-                ? "bg-[var(--accent)] text-white"
-                : "text-[var(--text-secondary)] hover:bg-[var(--bg-surface)] hover:text-[var(--text-primary)]",
+                ? "text-[var(--text-primary)] underline decoration-2 underline-offset-8 decoration-[var(--accent)]"
+                : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]",
             ].join(" ")}
           >
             {option.value.toUpperCase()}
