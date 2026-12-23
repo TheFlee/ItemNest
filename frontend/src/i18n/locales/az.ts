@@ -247,7 +247,7 @@ const az = {
     gold: "Qızılı",
   },
   postDetails: {
-    backToPosts: "← Elanlara qayıt",
+    backToPosts: "Elanlara qayıt",
     badges: {
       myPost: "Mənim elanım",
       favorited: "Seçilmişdədir",

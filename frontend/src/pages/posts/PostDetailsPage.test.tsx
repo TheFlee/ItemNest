@@ -1,4 +1,4 @@
-import { cleanup, render, waitFor } from "@testing-library/react";
+import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { afterEach, expect, test, vi } from "vitest";
 import PostDetailsPage from "./PostDetailsPage";
@@ -22,7 +22,7 @@ vi.mock("react-i18next", () => {
 
 afterEach(cleanup);
 
-test("the browser tab shows the post title", async () => {
+function openPost() {
   render(
     <MemoryRouter initialEntries={["/en/posts/lost-wallet"]}>
       <Routes>
@@ -30,6 +30,17 @@ test("the browser tab shows the post title", async () => {
       </Routes>
     </MemoryRouter>
   );
+}
+
+test("the browser tab shows the post title", async () => {
+  openPost();
 
   await waitFor(() => expect(document.title).toBe("Lost wallet | ItemNest"));
+});
+
+test("a post without photos has no empty photo area", async () => {
+  openPost();
+
+  expect(await screen.findByRole("heading", { name: "Lost wallet" })).not.toBeNull();
+  expect(screen.queryByText("postImageGallery.noImages")).toBeNull();
 });

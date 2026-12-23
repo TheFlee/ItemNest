@@ -218,12 +218,14 @@ export default function PostDetailsPage() {
 
       {/* ── Hero card ──────────────────────────────────────── */}
       <div className="overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--bg-card)]">
-        <div className="grid lg:grid-cols-[1.15fr_1fr]">
+        <div className={post.images.length > 0 ? "grid lg:grid-cols-[1.15fr_1fr]" : ""}>
 
           {/* Left — gallery, fills column edge-to-edge */}
-          <div className="border-b border-[var(--border)] lg:border-b-0 lg:border-r lg:border-[var(--border)]">
-            <PostImageGallery title={post.title} images={post.images} />
-          </div>
+          {post.images.length > 0 && (
+            <div className="border-b border-[var(--border)] lg:border-b-0 lg:border-r lg:border-[var(--border)]">
+              <PostImageGallery title={post.title} images={post.images} />
+            </div>
+          )}
 
           {/* Right — details panel */}
           <div className="flex flex-col gap-5 p-6 sm:p-8">

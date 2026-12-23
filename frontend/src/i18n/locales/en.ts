@@ -247,7 +247,7 @@ const en = {
     gold: "Gold",
   },
   postDetails: {
-    backToPosts: "← Back to posts",
+    backToPosts: "Back to posts",
     badges: {
       myPost: "My Post",
       favorited: "Favorited",
