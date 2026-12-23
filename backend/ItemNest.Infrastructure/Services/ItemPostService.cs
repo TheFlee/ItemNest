@@ -54,6 +54,11 @@ public class ItemPostService : IItemPostService
             query = query.Where(x => x.Color == filter.Color.Value);
         }
 
+        if (filter.HasReward)
+        {
+            query = query.Where(x => x.Reward != null);
+        }
+
         if (filter.CategoryId.HasValue)
         {
             query = query.Where(x => x.CategoryId == filter.CategoryId.Value);

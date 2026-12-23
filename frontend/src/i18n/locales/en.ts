@@ -94,6 +94,7 @@ const en = {
     allStatuses: "All statuses",
     allCategories: "All categories",
     allColors: "All colors",
+    withReward: "With reward",
     newest: "Newest",
     oldest: "Oldest",
     eventDateNewest: "Event date (newest)",

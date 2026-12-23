@@ -94,6 +94,7 @@ const az = {
     allStatuses: "Bütün statuslar",
     allCategories: "Bütün kateqoriyalar",
     allColors: "Bütün rənglər",
+    withReward: "Mükafatlı",
     newest: "Ən yeni",
     oldest: "Ən köhnə",
     eventDateNewest: "Hadisə tarixi (yeni)",

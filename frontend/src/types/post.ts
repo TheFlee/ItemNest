@@ -42,6 +42,7 @@ export interface PostFilterParams {
   type?: number;
   status?: number;
   color?: number;
+  hasReward?: boolean;
   categoryId?: number;
   location?: string;
   searchTerm?: string;

@@ -118,6 +118,18 @@ public class ItemPostTests(ApiFactory factory)
     }
 
     [Fact]
+    public async Task GetAll_CanShowOnlyPostsWithAReward()
+    {
+        var (client, _) = await factory.SignUpAsync();
+        var place = Guid.NewGuid().ToString("N");
+        await client.CreatePostAsync(location: place, reward: 50);
+        await client.CreatePostAsync(location: place);
+
+        Assert.Equal(1, await CountAsync($"location={place}&hasReward=true"));
+        Assert.Equal(2, await CountAsync($"location={place}"));
+    }
+
+    [Fact]
     public async Task Reward_CanBeChangedAndRemoved()
     {
         var (client, _) = await factory.SignUpAsync();
