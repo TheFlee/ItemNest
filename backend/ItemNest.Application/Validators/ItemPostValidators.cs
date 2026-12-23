@@ -57,6 +57,10 @@ public class UpdateItemPostDtoValidator : AbstractValidator<UpdateItemPostDto>
 
         RuleFor(x => x.Color)
             .IsInEnum().WithMessage("Invalid item color.");
+
+        RuleFor(x => x.Status)
+            .NotNull().WithMessage("Status is required.")
+            .IsInEnum().WithMessage("Invalid post status.");
     }
 }
 

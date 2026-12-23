@@ -1,25 +1,18 @@
-using Amazon.S3;
-using Amazon.S3.Model;
 using AutoMapper;
-using ItemNest.Application.Configurations;
 using ItemNest.Application.DTOs;
 using ItemNest.Application.Exceptions;
 using ItemNest.Application.Interfaces;
 using ItemNest.Domain.Entities;
 using ItemNest.Infrastructure.Data;
-using Microsoft.AspNetCore.Hosting;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Options;
 
 namespace ItemNest.Infrastructure.Services;
 
 public class ItemImageService : IItemImageService
 {
     private readonly ItemNestDbContext _context;
-    private readonly IAmazonS3 _s3Client;
-    private readonly AwsSettings _awsSettings;
+    private readonly IImageStorage _imageStorage;
     private readonly IMapper _mapper;
-    private readonly IWebHostEnvironment _env;
 
     private static readonly string[] AllowedContentTypes =
     {
@@ -39,20 +32,14 @@ public class ItemImageService : IItemImageService
     private const long MaxFileSize = 5 * 1024 * 1024;
     private const int MaxImageCountPerPost = 5;
 
-    private bool UseLocalStorage => string.IsNullOrEmpty(_awsSettings.AccessKeyId);
-
     public ItemImageService(
         ItemNestDbContext context,
-        IAmazonS3 s3Client,
-        IOptions<AwsSettings> awsSettings,
-        IMapper mapper,
-        IWebHostEnvironment env)
+        IImageStorage imageStorage,
+        IMapper mapper)
     {
         _context = context;
-        _s3Client = s3Client;
-        _awsSettings = awsSettings.Value;
+        _imageStorage = imageStorage;
         _mapper = mapper;
-        _env = env;
     }
 
     public async Task<ItemImageDto> UploadAsync(
@@ -102,35 +89,7 @@ public class ItemImageService : IItemImageService
         var storedFileName = $"{Guid.NewGuid()}{extension}";
         var relativeKey = $"uploads/itemposts/{storedFileName}";
 
-        string imageUrl;
-
-        if (UseLocalStorage)
-        {
-            var localDir = Path.Combine(_env.WebRootPath, "uploads", "itemposts");
-            Directory.CreateDirectory(localDir);
-            var localPath = Path.Combine(localDir, storedFileName);
-
-            await using var fileStream = File.Create(localPath);
-            await stream.CopyToAsync(fileStream, cancellationToken);
-
-            imageUrl = $"/{relativeKey}";
-        }
-        else
-        {
-            var uploadRequest = new PutObjectRequest
-            {
-                BucketName = _awsSettings.BucketName,
-                Key = relativeKey,
-                InputStream = stream,
-                ContentType = contentType,
-                AutoCloseStream = false,
-                DisablePayloadSigning = true,
-            };
-
-            await _s3Client.PutObjectAsync(uploadRequest, cancellationToken);
-
-            imageUrl = $"{_awsSettings.PublicUrl}/{relativeKey}";
-        }
+        var imageUrl = await _imageStorage.SaveAsync(relativeKey, stream, contentType, cancellationToken);
 
         var image = new ItemImage
         {
@@ -183,22 +142,7 @@ public class ItemImageService : IItemImageService
         if (image.ItemPost.UserId != userId)
             throw new ForbiddenException("You are not allowed to delete this image.");
 
-        if (UseLocalStorage)
-        {
-            var localPath = Path.Combine(_env.WebRootPath, image.StoredFileName.TrimStart('/').Replace('/', Path.DirectorySeparatorChar));
-            if (File.Exists(localPath))
-                File.Delete(localPath);
-        }
-        else
-        {
-            var deleteRequest = new DeleteObjectRequest
-            {
-                BucketName = _awsSettings.BucketName,
-                Key = image.StoredFileName
-            };
-
-            await _s3Client.DeleteObjectAsync(deleteRequest, cancellationToken);
-        }
+        await _imageStorage.DeleteAsync(image.StoredFileName, cancellationToken);
 
         _context.ItemImages.Remove(image);
         await _context.SaveChangesAsync(cancellationToken);

@@ -1,0 +1,160 @@
+using System.Net;
+using System.Net.Http.Headers;
+using System.Net.Http.Json;
+using ItemNest.Application.DTOs;
+using ItemNest.Domain.Enums;
+
+namespace ItemNest.Tests;
+
+[Collection(nameof(ApiCollection))]
+public class ItemPostTests(ApiFactory factory)
+{
+    private static object UpdateRequest(ItemPostDto post, int status, string? title = null) => new
+    {
+        title = title ?? post.Title,
+        description = post.Description,
+        color = (int)post.Color,
+        location = post.Location,
+        eventDate = post.EventDate,
+        categoryId = post.CategoryId,
+        status
+    };
+
+    private async Task<int> CountAsync(string query) =>
+        (await (await factory.CreateClient().GetAsync($"/api/itemposts?{query}"))
+            .ReadAsync<PagedResponseDto<ItemPostDto>>()).TotalCount;
+
+    [Fact]
+    public async Task Create_ReturnsOpenPostOwnedByCaller()
+    {
+        var (client, auth) = await factory.SignUpAsync();
+
+        var post = await client.CreatePostAsync("Lost iPhone");
+
+        Assert.Equal("Lost iPhone", post.Title);
+        Assert.Equal(PostStatus.Open, post.Status);
+        Assert.Equal(auth.UserId, post.UserId);
+        Assert.Equal("Test User", post.UserFullName);
+        Assert.Equal("Wallet", post.CategoryName);
+        Assert.True(post.IsOwner);
+    }
+
+    [Fact]
+    public async Task GetMyPosts_ReturnsOnlyCallersPosts()
+    {
+        var (owner, _) = await factory.SignUpAsync();
+        var (other, _) = await factory.SignUpAsync();
+        var mine = await owner.CreatePostAsync();
+        await other.CreatePostAsync();
+
+        var posts = await (await owner.GetAsync("/api/itemposts/my")).ReadAsync<List<ItemPostDto>>();
+
+        Assert.Equal(mine.Id, Assert.Single(posts).Id);
+    }
+
+    [Theory]
+    [InlineData(PostStatus.Returned)]
+    [InlineData(PostStatus.Closed)]
+    public async Task Update_ByOwner_SavesStatus(PostStatus status)
+    {
+        var (client, _) = await factory.SignUpAsync();
+        var post = await client.CreatePostAsync();
+
+        await (await client.PutAsJsonAsync($"/api/itemposts/{post.Id}", UpdateRequest(post, (int)status)))
+            .ReadAsync<ItemPostDto>();
+
+        var saved = await (await client.GetAsync($"/api/itemposts/{post.Id}")).ReadAsync<ItemPostDto>();
+        Assert.Equal(status, saved.Status);
+    }
+
+    [Fact]
+    public async Task Update_WithUnknownStatus_IsRejected()
+    {
+        var (client, _) = await factory.SignUpAsync();
+        var post = await client.CreatePostAsync();
+
+        var response = await client.PutAsJsonAsync($"/api/itemposts/{post.Id}", UpdateRequest(post, 99));
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task Update_WithoutStatus_IsRejected()
+    {
+        var (client, _) = await factory.SignUpAsync();
+        var post = await client.CreatePostAsync();
+
+        var response = await client.PutAsJsonAsync($"/api/itemposts/{post.Id}", new
+        {
+            title = post.Title,
+            description = post.Description,
+            color = (int)post.Color,
+            location = post.Location,
+            eventDate = post.EventDate,
+            categoryId = post.CategoryId
+        });
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task Update_ByAnotherUser_IsForbidden()
+    {
+        var (owner, _) = await factory.SignUpAsync();
+        var (other, _) = await factory.SignUpAsync();
+        var post = await owner.CreatePostAsync();
+
+        var response = await other.PutAsJsonAsync($"/api/itemposts/{post.Id}", UpdateRequest(post, 0, "Hijacked"));
+
+        Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
+    }
+
+    [Theory]
+    [InlineData("searchTerm", "WALLET")]
+    [InlineData("searchTerm", "wallet")]
+    [InlineData("searchTerm", "əlcək")]
+    [InlineData("location", "nizami")]
+    public async Task GetAll_FiltersIgnoreCase(string parameter, string value)
+    {
+        var (client, _) = await factory.SignUpAsync();
+        var marker = Guid.NewGuid().ToString("N");
+        await client.CreatePostAsync($"{marker} Wallet ƏLCƏK", $"{marker} Nizami");
+
+        Assert.Equal(1, await CountAsync($"{parameter}={Uri.EscapeDataString($"{marker} {(value == "əlcək" ? "wallet əlcək" : value)}")}"));
+    }
+
+    [Fact]
+    public async Task GetAll_TreatsWildcardsAsPlainText()
+    {
+        var (client, _) = await factory.SignUpAsync();
+        var marker = Guid.NewGuid().ToString("N");
+        await client.CreatePostAsync($"{marker} 100% wool");
+        await client.CreatePostAsync($"{marker} 100 wool");
+
+        Assert.Equal(1, await CountAsync($"searchTerm={Uri.EscapeDataString($"{marker} 100%")}"));
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Delete_RemovesStoredImages(bool asAdmin)
+    {
+        var (owner, _) = await factory.SignUpAsync();
+        var post = await owner.CreatePostAsync();
+        var file = new ByteArrayContent([1, 2, 3]);
+        file.Headers.ContentType = new MediaTypeHeaderValue("image/png");
+        var image = await (await owner.PostAsync(
+                $"/api/itemposts/{post.Id}/images",
+                new MultipartFormDataContent { { file, "File", "photo.png" } }))
+            .ReadAsync<ItemImageDto>();
+        var path = Path.Combine(factory.WebRoot, image.ImageUrl.TrimStart('/'));
+        Assert.True(File.Exists(path));
+
+        var response = asAdmin
+            ? await (await factory.SignInAsAdminAsync()).DeleteAsync($"/api/admin/posts/{post.Id}")
+            : await owner.DeleteAsync($"/api/itemposts/{post.Id}");
+
+        Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
+        Assert.False(File.Exists(path));
+    }
+}

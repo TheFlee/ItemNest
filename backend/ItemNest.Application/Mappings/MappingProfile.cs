@@ -44,9 +44,7 @@ public class MappingProfile : Profile
 
         CreateMap<UpdateItemPostDto, ItemPost>()
             .ForMember(dest => dest.UpdatedAt,
-                        opt => opt.MapFrom(_ => DateTimeOffset.UtcNow))
-            .ForMember(dest => dest.Status,
-                        opt => opt.Ignore());
+                        opt => opt.MapFrom(_ => DateTimeOffset.UtcNow));
         // ItemImage
         CreateMap<ItemImage, ItemImageDto>();
 

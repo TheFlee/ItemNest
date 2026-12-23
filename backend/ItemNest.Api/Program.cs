@@ -95,3 +95,6 @@ app.MapHub<ChatHub>("/hubs/chat");
 app.MapFallbackToFile("index.html");
 
 app.Run();
+
+
+public partial class Program;

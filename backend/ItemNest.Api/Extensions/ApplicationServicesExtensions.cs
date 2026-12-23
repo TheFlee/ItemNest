@@ -17,9 +17,11 @@ public static class ApplicationServicesExtensions
         services.AddAutoMapper(typeof(MappingProfile));
 
         services.AddScoped<IJwtTokenService, JwtTokenService>();
+        services.AddSingleton<IGoogleTokenValidator, GoogleTokenValidator>();
         services.AddScoped<IAuthService, AuthService>();
         services.AddScoped<ICategoryService, CategoryService>();
         services.AddScoped<IItemPostService, ItemPostService>();
+        services.AddScoped<IImageStorage, ImageStorage>();
         services.AddScoped<IItemImageService, ItemImageService>();
         services.AddScoped<IFavoriteService, FavoriteService>();
         services.AddScoped<IReportService, ReportService>();

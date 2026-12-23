@@ -7,6 +7,7 @@ using ItemNest.Domain.Entities;
 using ItemNest.Domain.Enums;
 using ItemNest.Infrastructure.Data;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
 
 namespace ItemNest.Infrastructure.Services;
 
@@ -14,11 +15,19 @@ public class ItemPostService : IItemPostService
 {
     private readonly ItemNestDbContext _context;
     private readonly IMapper _mapper;
+    private readonly IImageStorage _imageStorage;
+    private readonly ILogger<ItemPostService> _logger;
 
-    public ItemPostService(ItemNestDbContext context, IMapper mapper)
+    public ItemPostService(
+        ItemNestDbContext context,
+        IMapper mapper,
+        IImageStorage imageStorage,
+        ILogger<ItemPostService> logger)
     {
         _context = context;
         _mapper = mapper;
+        _imageStorage = imageStorage;
+        _logger = logger;
     }
 
     public async Task<PagedResponseDto<ItemPostDto>> GetAllAsync(ItemPostFilterDto filter, Guid? currentUserId = null)
@@ -55,16 +64,16 @@ public class ItemPostService : IItemPostService
 
         if (!string.IsNullOrWhiteSpace(filter.Location))
         {
-            var location = filter.Location.Trim();
-            query = query.Where(x => EF.Functions.Like(x.Location, $"%{location}%"));
+            var pattern = ContainsPattern(filter.Location);
+            query = query.Where(x => EF.Functions.ILike(x.Location, pattern, LikeEscape));
         }
 
         if (!string.IsNullOrWhiteSpace(filter.SearchTerm))
         {
-            var search = filter.SearchTerm.Trim();
+            var pattern = ContainsPattern(filter.SearchTerm);
             query = query.Where(x =>
-                EF.Functions.Like(x.Title, $"%{search}%") ||
-                EF.Functions.Like(x.Description, $"%{search}%"));
+                EF.Functions.ILike(x.Title, pattern, LikeEscape) ||
+                EF.Functions.ILike(x.Description, pattern, LikeEscape));
         }
 
         query = ApplySorting(query, filter.SortBy, filter.SortDirection);
@@ -179,9 +188,7 @@ public class ItemPostService : IItemPostService
         if (post.UserId != userId)
             throw new ForbiddenException("You are not allowed to delete this post.");
 
-        await DeletePostRelationsAndPostAsync(post);
-
-        await _context.SaveChangesAsync();
+        await DeletePostAsync(post);
     }
 
     public async Task<IReadOnlyList<ItemPostDto>> GetMyPostsAsync(Guid userId)
@@ -343,12 +350,10 @@ public class ItemPostService : IItemPostService
         if (post is null)
             throw new KeyNotFoundException("Post not found.");
 
-        await DeletePostRelationsAndPostAsync(post);
-
-        await _context.SaveChangesAsync();
+        await DeletePostAsync(post);
     }
 
-    private async Task DeletePostRelationsAndPostAsync(ItemPost post)
+    private async Task DeletePostAsync(ItemPost post)
     {
         var favorites = await _context.Favorites
             .Where(x => x.ItemPostId == post.Id)
@@ -378,6 +383,22 @@ public class ItemPostService : IItemPostService
         }
 
         _context.ItemPosts.Remove(post);
+
+        await _context.SaveChangesAsync();
+
+        // Files go last: a storage failure then leaves an unused file, not a post with broken images.
+        foreach (var image in images)
+        {
+            try
+            {
+                await _imageStorage.DeleteAsync(image.StoredFileName);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Could not delete stored image {Key} of deleted post {PostId}",
+                    image.StoredFileName, post.Id);
+            }
+        }
     }
 
     private async Task EnrichPostDtosAsync(List<ItemPostDto> posts, Guid? currentUserId)
@@ -409,6 +430,17 @@ public class ItemPostService : IItemPostService
         {
             post.IsFavorited = favoriteSet.Contains(post.Id);
         }
+    }
+
+    private const string LikeEscape = "\\";
+
+    private static string ContainsPattern(string text)
+    {
+        var escaped = text.Trim()
+            .Replace(LikeEscape, LikeEscape + LikeEscape)
+            .Replace("%", LikeEscape + "%")
+            .Replace("_", LikeEscape + "_");
+        return $"%{escaped}%";
     }
 
     private static IQueryable<ItemPost> ApplySorting(IQueryable<ItemPost> query, string? sortBy, string? sortDirection)

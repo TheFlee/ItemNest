@@ -11,6 +11,8 @@ namespace ItemNest.Infrastructure.Services;
 
 public class ChatService : IChatService
 {
+    private const int MaxPageSize = 100;
+
     private readonly ItemNestDbContext _context;
     private readonly IMapper _mapper;
 
@@ -133,6 +135,12 @@ public class ChatService : IChatService
     {
         if (!await IsParticipantAsync(chatId, userId))
             throw new ForbiddenException("Access denied.");
+
+        if (page < 1)
+            throw new ArgumentException("Page must be greater than 0.");
+
+        if (pageSize is < 1 or > MaxPageSize)
+            throw new ArgumentException($"Page size must be between 1 and {MaxPageSize}.");
 
         var query = _context.ChatMessages
             .AsNoTracking()

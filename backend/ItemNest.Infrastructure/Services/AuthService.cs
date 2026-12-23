@@ -1,4 +1,3 @@
-﻿using Google.Apis.Auth;
 using ItemNest.Application.Configurations;
 using ItemNest.Application.DTOs;
 using ItemNest.Application.Interfaces;
@@ -13,15 +12,18 @@ public class AuthService : IAuthService
 {
     private readonly UserManager<AppUser> _userManager;
     private readonly IJwtTokenService _jwtTokenService;
+    private readonly IGoogleTokenValidator _googleTokenValidator;
     private readonly GoogleAuthSettings _googleAuthSettings;
 
     public AuthService(
         UserManager<AppUser> userManager,
         IJwtTokenService jwtTokenService,
+        IGoogleTokenValidator googleTokenValidator,
         IOptions<GoogleAuthSettings> googleAuthOptions)
     {
         _userManager = userManager;
         _jwtTokenService = jwtTokenService;
+        _googleTokenValidator = googleTokenValidator;
         _googleAuthSettings = googleAuthOptions.Value;
     }
 
@@ -94,16 +96,11 @@ public class AuthService : IAuthService
         if (string.IsNullOrWhiteSpace(dto.IdToken))
             throw new ArgumentException("Google ID token cannot be empty.");
 
-        GoogleJsonWebSignature.Payload payload;
+        GoogleUserInfo payload;
 
         try
         {
-            payload = await GoogleJsonWebSignature.ValidateAsync(
-                dto.IdToken,
-                new GoogleJsonWebSignature.ValidationSettings
-                {
-                    Audience = [_googleAuthSettings.ClientId]
-                });
+            payload = await _googleTokenValidator.ValidateAsync(dto.IdToken, _googleAuthSettings.ClientId);
         }
         catch
         {
