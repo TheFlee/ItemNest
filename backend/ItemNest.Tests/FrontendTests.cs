@@ -1,4 +1,5 @@
 using System.Net;
+using ImageMagick;
 using ItemNest.Domain.Enums;
 
 namespace ItemNest.Tests;
@@ -61,10 +62,7 @@ public class FrontendTests(ApiFactory factory)
     {
         var (owner, _) = await factory.SignUpAsync();
         var post = await owner.CreatePostAsync();
-        using var form = new MultipartFormDataContent();
-        var file = new ByteArrayContent([1, 2, 3]);
-        file.Headers.ContentType = new("image/webp");
-        form.Add(file, "file", "photo.webp");
+        using var form = TestPhotos.Form(TestPhotos.Create(MagickFormat.WebP), "image/webp", "photo.webp");
         (await owner.PostAsync($"/api/itemposts/{post.Id}/images", form)).EnsureSuccessStatusCode();
 
         var page = await GetPageAsync($"/en/posts/{post.Slug}");
