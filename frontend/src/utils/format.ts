@@ -24,6 +24,11 @@ export function formatDateTime(value: string): string {
   return `${formatDate(value)}, ${formatTime(value)}`;
 }
 
+export function formatAmount(value: number): string {
+  const amount = value.toLocaleString("en-GB");
+  return isAzerbaijani() ? amount.replaceAll(",", " ") : amount;
+}
+
 function ago(count: number, unit: "minute" | "hour" | "day"): string {
   if (!isAzerbaijani()) {
     return count === 0 ? "just now" : new Intl.RelativeTimeFormat("en", { numeric: "auto" }).format(-count, unit);

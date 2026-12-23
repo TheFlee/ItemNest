@@ -112,6 +112,10 @@ export default function ChatPage() {
         )}
       </header>
 
+      <p className="border-b border-[var(--border)] bg-[var(--bg-surface)] px-4 py-2 text-sm text-[var(--text-secondary)] sm:px-5">
+        {t("chatPage.safety")}
+      </p>
+
       <div ref={scrollRef} className="flex flex-1 flex-col gap-2 overflow-y-auto px-4 py-5 sm:px-5">
         {messages.length === 0 ? (
           <p className="m-auto max-w-xs text-center text-[var(--text-secondary)]">{t("chatPage.empty")}</p>

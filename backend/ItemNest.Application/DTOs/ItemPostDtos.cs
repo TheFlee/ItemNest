@@ -48,6 +48,12 @@ public class CreateItemPostDto
     /// </summary>
     /// <example>1</example>
     public int CategoryId { get; set; }
+
+    /// <summary>
+    /// What the owner offers for getting the item back, in manats. Kept only on lost posts.
+    /// </summary>
+    /// <example>50</example>
+    public int? Reward { get; set; }
 }
 
 /// <summary>
@@ -90,6 +96,12 @@ public class UpdateItemPostDto
     /// </summary>
     /// <example>1</example>
     public int CategoryId { get; set; }
+
+    /// <summary>
+    /// Updated reward, empty to remove it, in manats. Kept only on lost posts.
+    /// </summary>
+    /// <example>50</example>
+    public int? Reward { get; set; }
 
     /// <summary>
     /// Updated status of the post.
@@ -174,6 +186,12 @@ public class ItemPostDto
     /// </summary>
     /// <example>1</example>
     public int CategoryId { get; set; }
+
+    /// <summary>
+    /// What the owner offers for getting the item back, in manats. Kept only on lost posts.
+    /// </summary>
+    /// <example>50</example>
+    public int? Reward { get; set; }
 
     /// <summary>
     /// Name of the category.

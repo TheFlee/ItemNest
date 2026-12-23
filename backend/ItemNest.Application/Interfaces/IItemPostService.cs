@@ -12,7 +12,7 @@ public interface IItemPostService
     Task<ItemPostDto> UpdateAsync(Guid userId, Guid id, UpdateItemPostDto dto);
     Task DeleteAsync(Guid userId, Guid id);
     Task<IReadOnlyList<ItemPostDto>> GetMyPostsAsync(Guid userId);
-    Task<IReadOnlyCollection<MatchedItemPostDto>> GetMatchesAsync(Guid postId, Guid requestingUserId);
+    Task<IReadOnlyCollection<MatchedItemPostDto>> GetMatchesAsync(Guid postId);
 
     Task<IReadOnlyList<ItemPostDto>> GetAllForAdminAsync();
     Task<ItemPostDto> AdminUpdateStatusAsync(Guid id, PostStatus status);

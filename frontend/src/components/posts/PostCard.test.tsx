@@ -44,6 +44,15 @@ test("known categories are translated, ones added by admins keep their name", ()
   expect(screen.queryByText("Musiqi alətləri")).not.toBeNull();
 });
 
+test.each([
+  ["an open post shows its reward", 0, true],
+  ["a returned post no longer offers its reward", 1, false],
+])("%s", (_, status, isShown) => {
+  show({ reward: 1500, status });
+
+  expect(screen.queryByText("Mükafat 1 500 ₼") !== null).toBe(isShown);
+});
+
 test("the title opens the post", () => {
   show({ primaryImageUrl: "/uploads/a.jpg" });
 

@@ -78,11 +78,9 @@ public class ItemPostsController : ControllerBase
     }
 
     [HttpGet("{id:guid}/matches")]
-    [Authorize]
     public async Task<ActionResult<IReadOnlyCollection<MatchedItemPostDto>>> GetMatches(Guid id)
     {
-        var userId = GetCurrentUserId();
-        var matches = await _itemPostService.GetMatchesAsync(id, userId);
+        var matches = await _itemPostService.GetMatchesAsync(id);
         return Ok(matches);
     }
 

@@ -9,6 +9,9 @@ interface FormInputProps {
   required?: boolean;
   disabled?: boolean;
   icon?: string;
+  min?: number;
+  max?: number;
+  hint?: string;
 }
 
 export default function FormInput({
@@ -20,6 +23,9 @@ export default function FormInput({
   required,
   disabled,
   icon,
+  min,
+  max,
+  hint,
 }: FormInputProps) {
   const id = useId();
 
@@ -42,9 +48,17 @@ export default function FormInput({
           placeholder={placeholder}
           required={required}
           disabled={disabled}
+          min={min}
+          max={max}
+          aria-describedby={hint ? `${id}-hint` : undefined}
           className={`w-full rounded-xl border border-[var(--border)] bg-[var(--bg-card)] text-sm text-[var(--text-primary)] outline-none placeholder:text-[var(--text-secondary)] focus:border-[var(--accent)] disabled:cursor-not-allowed disabled:opacity-60 ${icon ? "py-2.5 pr-3.5 pl-9" : "px-3.5 py-2.5"}`}
         />
       </div>
+      {hint && (
+        <p id={`${id}-hint`} className="mt-1.5 text-sm text-[var(--text-secondary)]">
+          {hint}
+        </p>
+      )}
     </div>
   );
 }

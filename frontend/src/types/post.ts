@@ -17,6 +17,8 @@ export interface ItemPost {
   createdAt: string;
   updatedAt: string | null;
   categoryId: number;
+  /** In manats. Only lost posts have one. */
+  reward: number | null;
   categoryName: string;
   userId: string;
   userFullName: string;
@@ -55,6 +57,8 @@ export interface CreatePostRequest {
   location: string;
   eventDate: string;
   categoryId: number;
+  /** In manats. Only lost posts have one. */
+  reward: number | null;
 }
 
 export interface UpdatePostRequest {
@@ -64,6 +68,8 @@ export interface UpdatePostRequest {
   location: string;
   eventDate: string;
   categoryId: number;
+  /** In manats. Only lost posts have one. */
+  reward: number | null;
   status: number;
 }
 
@@ -75,6 +81,8 @@ export interface MatchedItemPost {
   location: string;
   eventDate: string;
   categoryId: number;
+  /** In manats. Only lost posts have one. */
+  reward: number | null;
   categoryName: string;
   matchScore: number;
   matchReasons: string[];

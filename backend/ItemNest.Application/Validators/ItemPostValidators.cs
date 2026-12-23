@@ -25,6 +25,9 @@ public class CreateItemPostDtoValidator : AbstractValidator<CreateItemPostDto>
         RuleFor(x => x.EventDate)
             .NotEmpty().WithMessage("EventDate is required.");
 
+        RuleFor(x => x.Reward)
+            .InclusiveBetween(1, 100_000).WithMessage("Reward must be between 1 and 100000.");
+
         RuleFor(x => x.Type)
             .IsInEnum().WithMessage("Invalid post type.");
 
@@ -54,6 +57,9 @@ public class UpdateItemPostDtoValidator : AbstractValidator<UpdateItemPostDto>
 
         RuleFor(x => x.EventDate)
             .NotEmpty().WithMessage("EventDate is required.");
+
+        RuleFor(x => x.Reward)
+            .InclusiveBetween(1, 100_000).WithMessage("Reward must be between 1 and 100000.");
 
         RuleFor(x => x.Color)
             .IsInEnum().WithMessage("Invalid item color.");
