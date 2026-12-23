@@ -345,6 +345,58 @@ const en = {
       2: "{{name}} answered that this is not yours.",
     },
   },
+  privacyPage: {
+    title: "Privacy",
+    updated: "Last changed {{date}}",
+    sections: [
+      {
+        title: "What everyone can see",
+        points: [
+          "Your posts: title, description, place, date, photos and reward.",
+          "Your name, and how many items you have returned.",
+          "If you mark a place on the map, an approximate area around it. The exact point is not saved.",
+          "Photos are published exactly as you upload them. A photo from a phone can contain the place where it was taken, so turn location off in the camera, or upload a screenshot of the photo.",
+        ],
+      },
+      {
+        title: "What only you and the other person can see",
+        points: [
+          "Chat messages, and what you write when you say that a found item is yours.",
+          "Messages are deleted after 60 days. What you wrote about a found item stays until its post is deleted.",
+          "Messages are not end-to-end encrypted: whoever runs the server is technically able to read them. Don't send card numbers, passwords or photos of documents.",
+        ],
+      },
+      {
+        title: "What we keep about your account",
+        points: [
+          "Your name and email address. Other people never see the email address.",
+          "Your password in scrambled form, so nobody can read it. If you sign in with Google, we get only your name and email address.",
+          "The posts you saved and the reports you sent. Administrators see who sent a report.",
+        ],
+      },
+      {
+        title: "What stays in your browser",
+        points: [
+          "Your login and your language. There are no ads and no visitor tracking.",
+        ],
+      },
+      {
+        title: "Other companies involved",
+        points: [
+          "Cloudflare stores the photos.",
+          "Google provides the fonts and the Google sign-in, jsDelivr the icons, and OpenStreetMap the map. Your browser loads these from them directly, so they can see your IP address.",
+          "We don't sell or give your data to anyone else.",
+        ],
+      },
+      {
+        title: "Deleting your data",
+        points: [
+          "You can delete a post at any time. Its photos and all messages about it are deleted with it.",
+          "There is no button for deleting a whole account yet.",
+        ],
+      },
+    ],
+  },
   accountPage: {
     empty: "User information could not be loaded.",
     roleMember: "Member",

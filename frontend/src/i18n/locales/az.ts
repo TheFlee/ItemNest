@@ -345,6 +345,58 @@ const az = {
       2: "{{name}} əşyanın sizin olmadığını bildirdi.",
     },
   },
+  privacyPage: {
+    title: "Məxfilik",
+    updated: "Son dəyişiklik: {{date}}",
+    sections: [
+      {
+        title: "Hamının gördüyü məlumatlar",
+        points: [
+          "Elanlarınız: başlıq, təsvir, yer, tarix, şəkillər və mükafat.",
+          "Adınız və neçə əşya qaytardığınız.",
+          "Xəritədə yer qeyd etsəniz, onun təxmini ətrafı. Dəqiq nöqtə saxlanılmır.",
+          "Şəkillər yüklədiyiniz kimi dərc olunur. Telefonla çəkilən şəkildə çəkildiyi yer barədə məlumat ola bilər. Kamerada məkan məlumatını söndürün və ya şəklin ekran görüntüsünü yükləyin.",
+        ],
+      },
+      {
+        title: "Yalnız sizin və qarşı tərəfin gördüyü məlumatlar",
+        points: [
+          "Yazışmalar və tapılan əşyanın sizin olduğunu bildirərkən yazdıqlarınız.",
+          "Mesajlar 60 gündən sonra silinir. Tapılan əşya barədə yazdığınız isə elan silinənə qədər qalır.",
+          "Mesajlar uçdan-uca şifrələnmir: serveri idarə edən şəxsin onları oxumağa texniki imkanı var. Kart nömrəsi, şifrə və ya sənəd şəkli göndərməyin.",
+        ],
+      },
+      {
+        title: "Hesabınız barədə saxladıqlarımız",
+        points: [
+          "Adınız və e-poçt ünvanınız. E-poçt ünvanınızı başqaları görmür.",
+          "Şifrəniz heç kimin oxuya bilmədiyi formada. Google ilə daxil olsanız, yalnız adınızı və e-poçt ünvanınızı alırıq.",
+          "Yadda saxladığınız elanlar və göndərdiyiniz şikayətlər. Şikayəti kimin göndərdiyini administratorlar görür.",
+        ],
+      },
+      {
+        title: "Brauzerinizdə qalanlar",
+        points: [
+          "Girişiniz və seçdiyiniz dil. Reklam və ziyarətçi izləmə yoxdur.",
+        ],
+      },
+      {
+        title: "Digər şirkətlər",
+        points: [
+          "Şəkillər Cloudflare-də saxlanılır.",
+          "Şriftlər və Google ilə giriş Google-dan, ikonlar jsDelivr-dən, xəritə OpenStreetMap-dən gəlir. Brauzeriniz bunları birbaşa onlardan yükləyir, ona görə IP ünvanınızı görə bilərlər.",
+          "Məlumatlarınızı başqa heç kimə satmırıq və vermirik.",
+        ],
+      },
+      {
+        title: "Məlumatların silinməsi",
+        points: [
+          "Elanınızı istənilən vaxt silə bilərsiniz. Şəkilləri və onunla bağlı bütün mesajlar da silinir.",
+          "Bütün hesabı silmək üçün hələ düymə yoxdur.",
+        ],
+      },
+    ],
+  },
   accountPage: {
     empty: "İstifadəçi məlumatlarını yükləmək olmadı.",
     roleMember: "İstifadəçi",

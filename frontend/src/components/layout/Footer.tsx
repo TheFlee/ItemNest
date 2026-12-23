@@ -18,6 +18,7 @@ export default function Footer() {
           { to: "/login", label: t("nav.login") },
           { to: "/register", label: t("nav.register") },
         ]),
+    { to: "/privacy", label: t("privacyPage.title") },
   ];
 
   return (
