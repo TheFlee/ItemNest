@@ -19,6 +19,8 @@ public class ItemNestDbContext : IdentityDbContext<AppUser, IdentityRole<Guid>, 
     public DbSet<Favorite> Favorites => Set<Favorite>();
     public DbSet<Report> Reports => Set<Report>();
     public DbSet<ItemClaim> ItemClaims => Set<ItemClaim>();
+    public DbSet<UserBlock> UserBlocks => Set<UserBlock>();
+    public DbSet<MatchAlert> MatchAlerts => Set<MatchAlert>();
     public DbSet<Chat> Chats => Set<Chat>();
     public DbSet<ChatMessage> ChatMessages => Set<ChatMessage>();
 
@@ -228,6 +230,37 @@ public class ItemNestDbContext : IdentityDbContext<AppUser, IdentityRole<Guid>, 
             entity.HasIndex(x => x.ItemPostId)
                 .IsUnique()
                 .HasFilter($"\"Status\" = {(int)ClaimStatus.Accepted}");
+        });
+
+        builder.Entity<UserBlock>(entity =>
+        {
+            entity.HasKey(x => new { x.BlockerId, x.BlockedId });
+
+            entity.HasOne(x => x.Blocker)
+                .WithMany()
+                .HasForeignKey(x => x.BlockerId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            entity.HasOne(x => x.Blocked)
+                .WithMany()
+                .HasForeignKey(x => x.BlockedId)
+                .OnDelete(DeleteBehavior.Cascade);
+        });
+
+        builder.Entity<MatchAlert>(entity =>
+        {
+            entity.HasOne(x => x.Post)
+                .WithMany()
+                .HasForeignKey(x => x.PostId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            entity.HasOne(x => x.Match)
+                .WithMany()
+                .HasForeignKey(x => x.MatchId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            entity.HasIndex(x => new { x.PostId, x.MatchId })
+                .IsUnique();
         });
 
         builder.Entity<Chat>(entity =>

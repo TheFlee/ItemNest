@@ -17,6 +17,10 @@ public class ChatDto
     /// </summary>
     public ClaimDto? Claim { get; set; }
 
+    /// <summary>False when either of the two blocked the other.</summary>
+    public bool CanMessage { get; set; }
+    public bool IsBlockedByMe { get; set; }
+
     public DateTimeOffset CreatedAt { get; set; }
 }
 

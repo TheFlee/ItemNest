@@ -5,6 +5,7 @@ using ItemNest.Infrastructure.Data;
 using ItemNest.Infrastructure.Seed;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
 
 namespace ItemNest.Infrastructure.Services;
 
@@ -13,15 +14,21 @@ public class UserService : IUserService
     private readonly ItemNestDbContext _context;
     private readonly UserManager<AppUser> _userManager;
     private readonly IJwtTokenService _jwtTokenService;
+    private readonly IImageStorage _imageStorage;
+    private readonly ILogger<UserService> _logger;
 
     public UserService(
         ItemNestDbContext context,
         UserManager<AppUser> userManager,
-        IJwtTokenService jwtTokenService)
+        IJwtTokenService jwtTokenService,
+        IImageStorage imageStorage,
+        ILogger<UserService> logger)
     {
         _context = context;
         _userManager = userManager;
         _jwtTokenService = jwtTokenService;
+        _imageStorage = imageStorage;
+        _logger = logger;
     }
 
     public async Task<CurrentUserDto> GetCurrentUserAsync(Guid userId)
@@ -43,7 +50,8 @@ public class UserService : IUserService
             Roles = roles.ToList(),
             IsBlocked = user.IsBlocked,
             CreatedAt = user.CreatedAt,
-            ReturnedCount = await _context.CountReturnedAsync(userId)
+            ReturnedCount = await _context.CountReturnedAsync(userId),
+            HasPassword = user.PasswordHash is not null
         };
     }
 
@@ -147,6 +155,93 @@ public class UserService : IUserService
 
         return await CreateAuthResponseAsync(user);
     }
+
+    public async Task DeleteAccountAsync(Guid userId, DeleteAccountDto dto)
+    {
+        var user = await _userManager.FindByIdAsync(userId.ToString())
+            ?? throw new KeyNotFoundException("User not found.");
+
+        if (user.PasswordHash is not null)
+        {
+            if (!await _userManager.CheckPasswordAsync(user, dto.CurrentPassword ?? string.Empty))
+                throw new InvalidOperationException("Current password is incorrect.");
+        }
+        else if (!string.Equals(user.Email, dto.Email?.Trim(), StringComparison.OrdinalIgnoreCase))
+        {
+            throw new InvalidOperationException("The email address does not match your account.");
+        }
+
+        // The site must keep an administrator, and the first one would come back at the next start.
+        if (await _userManager.IsInRoleAsync(user, AppRoles.Admin))
+            throw new InvalidOperationException(
+                "Administrators cannot delete their account. Ask another administrator to remove your admin role first.");
+
+        var imageKeys = await _context.ItemImages
+            .Where(x => x.ItemPost.UserId == userId)
+            .Select(x => x.StoredFileName)
+            .ToListAsync();
+
+        // The database refuses to delete a user while any of these are left. Their posts go with the user.
+        await using (var transaction = await _context.Database.BeginTransactionAsync())
+        {
+            await _context.Reports
+                .Where(x => x.ReporterUserId == userId || x.ItemPost.UserId == userId)
+                .ExecuteDeleteAsync();
+            await _context.Reports
+                .Where(x => x.ReviewedByUserId == userId)
+                .ExecuteUpdateAsync(x => x.SetProperty(report => report.ReviewedByUserId, (Guid?)null));
+            await _context.ItemClaims
+                .Where(x => x.ClaimantId == userId)
+                .ExecuteDeleteAsync();
+            await _context.Chats
+                .Where(x => x.InitiatorUserId == userId || x.RecipientUserId == userId)
+                .ExecuteDeleteAsync();
+            await _context.Favorites
+                .Where(x => x.UserId == userId)
+                .ExecuteDeleteAsync();
+
+            var result = await _userManager.DeleteAsync(user);
+            if (!result.Succeeded)
+            {
+                var errors = string.Join("; ", result.Errors.Select(x => x.Description));
+                throw new InvalidOperationException($"Failed to delete the account. {errors}");
+            }
+
+            await transaction.CommitAsync();
+        }
+
+        await _imageStorage.DeleteAllAsync(imageKeys, _logger);
+    }
+
+    public async Task<IReadOnlyList<BlockedUserDto>> GetBlockedAsync(Guid userId)
+    {
+        return await _context.UserBlocks
+            .Where(x => x.BlockerId == userId)
+            .OrderBy(x => x.Blocked.FullName)
+            .Select(x => new BlockedUserDto { Id = x.BlockedId, FullName = x.Blocked.FullName })
+            .ToListAsync();
+    }
+
+    public async Task BlockAsync(Guid userId, Guid blockedId)
+    {
+        if (userId == blockedId)
+            throw new InvalidOperationException("You cannot block yourself.");
+
+        if (!await _context.Users.AnyAsync(x => x.Id == blockedId))
+            throw new KeyNotFoundException("User not found.");
+
+        // Blocking twice, even at the same moment, is fine.
+        await _context.Database.ExecuteSqlAsync($"""
+            INSERT INTO "UserBlocks" ("BlockerId", "BlockedId", "CreatedAt")
+            VALUES ({userId}, {blockedId}, {DateTimeOffset.UtcNow})
+            ON CONFLICT DO NOTHING
+            """);
+    }
+
+    public Task UnblockAsync(Guid userId, Guid blockedId) =>
+        _context.UserBlocks
+            .Where(x => x.BlockerId == userId && x.BlockedId == blockedId)
+            .ExecuteDeleteAsync();
 
     public async Task<IReadOnlyList<AdminUserDto>> GetAllForAdminAsync()
     {

@@ -44,6 +44,8 @@ public class ChatService : IChatService
         if (existing is not null)
             return await BuildChatDtoAsync(existing.Id, initiatorUserId);
 
+        await _context.EnsureCanContactAsync(initiatorUserId, recipientUserId);
+
         var chat = new Chat
         {
             Id = Guid.NewGuid(),
@@ -109,6 +111,13 @@ public class ChatService : IChatService
             .Where(x => postIds.Contains(x.ItemPostId) && (x.ClaimantId == userId || x.ItemPost.UserId == userId))
             .ToDictionaryAsync(x => (x.ItemPostId, x.ClaimantId));
 
+        var blocks = await _context.UserBlocks
+            .AsNoTracking()
+            .Where(x => x.BlockerId == userId || x.BlockedId == userId)
+            .ToListAsync();
+        var blockedByMe = blocks.Where(x => x.BlockerId == userId).Select(x => x.BlockedId).ToHashSet();
+        var blockedMe = blocks.Where(x => x.BlockedId == userId).Select(x => x.BlockerId).ToHashSet();
+
         var lastMessageMap = lastMessages.ToDictionary(x => x.ChatId);
 
         return chats
@@ -130,6 +139,8 @@ public class ChatService : IChatService
                     LastMessageAt = lastMsg?.SentAt,
                     UnreadCount = unreadCounts.GetValueOrDefault(x.Id, 0),
                     Claim = claims.GetValueOrDefault((x.ItemPostId, x.InitiatorUserId))?.ToDto(x.Id),
+                    CanMessage = !blockedByMe.Contains(otherUser.Id) && !blockedMe.Contains(otherUser.Id),
+                    IsBlockedByMe = blockedByMe.Contains(otherUser.Id),
                     CreatedAt = x.CreatedAt
                 };
             })
@@ -175,6 +186,9 @@ public class ChatService : IChatService
 
     public async Task<ChatMessageDto> SaveMessageAsync(Guid chatId, Guid senderId, string content)
     {
+        var chat = await _context.Chats.AsNoTracking().FirstAsync(x => x.Id == chatId);
+        await _context.EnsureCanContactAsync(chat.InitiatorUserId, chat.RecipientUserId);
+
         var message = new ChatMessage
         {
             Id = Guid.NewGuid(),
@@ -244,6 +258,12 @@ public class ChatService : IChatService
             .Include(x => x.Claimant)
             .FirstOrDefaultAsync(x => x.ItemPostId == chat.ItemPostId && x.ClaimantId == chat.InitiatorUserId);
 
+        var blockers = await _context.UserBlocks
+            .Where(x => (x.BlockerId == currentUserId && x.BlockedId == otherUser.Id)
+                || (x.BlockerId == otherUser.Id && x.BlockedId == currentUserId))
+            .Select(x => x.BlockerId)
+            .ToListAsync();
+
         return new ChatDto
         {
             Id = chat.Id,
@@ -256,6 +276,8 @@ public class ChatService : IChatService
             LastMessageAt = lastMsg?.SentAt,
             UnreadCount = unreadCount,
             Claim = claim?.ToDto(chat.Id),
+            CanMessage = blockers.Count == 0,
+            IsBlockedByMe = blockers.Contains(currentUserId),
             CreatedAt = chat.CreatedAt
         };
     }

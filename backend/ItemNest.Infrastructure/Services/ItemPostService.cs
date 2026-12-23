@@ -17,15 +17,18 @@ public class ItemPostService : IItemPostService
 
     private readonly ItemNestDbContext _context;
     private readonly IImageStorage _imageStorage;
+    private readonly IMatchAlertService _matchAlerts;
     private readonly ILogger<ItemPostService> _logger;
 
     public ItemPostService(
         ItemNestDbContext context,
         IImageStorage imageStorage,
+        IMatchAlertService matchAlerts,
         ILogger<ItemPostService> logger)
     {
         _context = context;
         _imageStorage = imageStorage;
+        _matchAlerts = matchAlerts;
         _logger = logger;
     }
 
@@ -136,6 +139,7 @@ public class ItemPostService : IItemPostService
 
         _context.ItemPosts.Add(post);
         await _context.SaveChangesAsync();
+        await _matchAlerts.AlertOwnersOfMatchesAsync(post.Id);
 
         return await GetByIdAsync(post.Id, userId);
     }
@@ -158,6 +162,7 @@ public class ItemPostService : IItemPostService
         await SetReturnedByAsync(post, wasReturned, dto.ReturnedByUserId);
 
         await _context.SaveChangesAsync();
+        await _matchAlerts.AlertOwnersOfMatchesAsync(post.Id);
 
         return await GetByIdAsync(post.Id, userId);
     }
@@ -205,23 +210,11 @@ public class ItemPostService : IItemPostService
         if (sourcePost is null)
             throw new KeyNotFoundException("Item post not found.");
 
-        var oppositeType = sourcePost.Type == PostType.Lost
-            ? PostType.Found
-            : PostType.Lost;
-
-        var minDate = sourcePost.EventDate.Date.AddDays(-30);
-        var maxDate = sourcePost.EventDate.Date.AddDays(30);
-
         var candidatePosts = await _context.ItemPosts
             .AsNoTracking()
             .Include(x => x.Category)
             .Include(x => x.Images)
-            .Where(x => x.Id != sourcePost.Id)
-            .Where(x => x.UserId != sourcePost.UserId)
-            .Where(x => x.Type == oppositeType)
-            .Where(x => x.CategoryId == sourcePost.CategoryId)
-            .Where(x => x.EventDate >= minDate && x.EventDate <= maxDate)
-            .Where(x => x.Status == PostStatus.Open)
+            .PossibleMatchesFor(sourcePost)
             .ToListAsync();
 
         return candidatePosts
@@ -236,9 +229,7 @@ public class ItemPostService : IItemPostService
                 Reward = candidate.Reward,
                 CategoryId = candidate.CategoryId,
                 CategoryName = candidate.Category.Name,
-                MatchScore = sourcePost.Type == PostType.Lost
-                    ? PostMatcher.Score(sourcePost, candidate)
-                    : PostMatcher.Score(candidate, sourcePost),
+                MatchScore = PostMatcher.Score(sourcePost, candidate),
                 Images = candidate.Images.Select(x => x.ToDto()).ToList()
             })
             .Where(x => x.MatchScore >= PostMatcher.MinimumScore)
@@ -352,18 +343,7 @@ public class ItemPostService : IItemPostService
         await _context.SaveChangesAsync();
 
         // Files go last: a storage failure then leaves an unused file, not a post with broken images.
-        foreach (var image in images)
-        {
-            try
-            {
-                await _imageStorage.DeleteAsync(image.StoredFileName);
-            }
-            catch (Exception ex)
-            {
-                _logger.LogError(ex, "Could not delete stored image {Key} of deleted post {PostId}",
-                    image.StoredFileName, post.Id);
-            }
-        }
+        await _imageStorage.DeleteAllAsync(images.Select(x => x.StoredFileName), _logger);
     }
 
     private async Task EnrichPostDtosAsync(List<ItemPostDto> posts, Guid? currentUserId)

@@ -44,6 +44,34 @@ public class UsersController : ControllerBase
         return Ok(response);
     }
 
+    [HttpDelete("me")]
+    public async Task<IActionResult> DeleteMe([FromBody] DeleteAccountDto dto)
+    {
+        await _userService.DeleteAccountAsync(GetCurrentUserId(), dto);
+        return NoContent();
+    }
+
+    [HttpGet("me/blocked")]
+    public async Task<ActionResult<IReadOnlyList<BlockedUserDto>>> GetBlocked()
+    {
+        return Ok(await _userService.GetBlockedAsync(GetCurrentUserId()));
+    }
+
+    /// <summary>Stops messages and claims between the two people, in both directions.</summary>
+    [HttpPut("{id:guid}/block")]
+    public async Task<IActionResult> Block(Guid id)
+    {
+        await _userService.BlockAsync(GetCurrentUserId(), id);
+        return NoContent();
+    }
+
+    [HttpDelete("{id:guid}/block")]
+    public async Task<IActionResult> Unblock(Guid id)
+    {
+        await _userService.UnblockAsync(GetCurrentUserId(), id);
+        return NoContent();
+    }
+
     [HttpGet("admin")]
     [Authorize(Roles = AppRoles.Admin)]
     public async Task<ActionResult<IReadOnlyList<AdminUserDto>>> GetAllForAdmin()

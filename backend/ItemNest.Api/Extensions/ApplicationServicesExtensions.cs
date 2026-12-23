@@ -27,6 +27,7 @@ public static class ApplicationServicesExtensions
         services.AddScoped<IReportService, ReportService>();
         services.AddScoped<IChatService, ChatService>();
         services.AddScoped<IClaimService, ClaimService>();
+        services.AddScoped<IMatchAlertService, MatchAlertService>();
         services.AddHostedService<ChatCleanupService>();
         services.AddScoped<IUserService, UserService>();
         services.AddScoped<IDashboardService, DashboardService>();
