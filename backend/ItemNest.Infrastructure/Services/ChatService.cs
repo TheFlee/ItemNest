@@ -1,8 +1,8 @@
 // backend/ItemNest.Infrastructure/Services/ChatService.cs
-using AutoMapper;
 using ItemNest.Application.DTOs;
 using ItemNest.Application.Exceptions;
 using ItemNest.Application.Interfaces;
+using ItemNest.Application.Mappings;
 using ItemNest.Domain.Entities;
 using ItemNest.Infrastructure.Data;
 using Microsoft.EntityFrameworkCore;
@@ -14,12 +14,10 @@ public class ChatService : IChatService
     private const int MaxPageSize = 100;
 
     private readonly ItemNestDbContext _context;
-    private readonly IMapper _mapper;
 
-    public ChatService(ItemNestDbContext context, IMapper mapper)
+    public ChatService(ItemNestDbContext context)
     {
         _context = context;
-        _mapper = mapper;
     }
 
     public async Task<ChatDto> GetOrCreateAsync(Guid itemPostId, Guid initiatorUserId)
@@ -159,7 +157,7 @@ public class ChatService : IChatService
 
         return new PagedResponseDto<ChatMessageDto>
         {
-            Items = _mapper.Map<List<ChatMessageDto>>(messages),
+            Items = messages.Select(x => x.ToDto()).ToList(),
             PageNumber = page,
             PageSize = pageSize,
             TotalCount = total,
@@ -187,7 +185,7 @@ public class ChatService : IChatService
             .Include(x => x.Sender)
             .FirstAsync(x => x.Id == message.Id);
 
-        return _mapper.Map<ChatMessageDto>(saved);
+        return saved.ToDto();
     }
 
     public async Task MarkReadAsync(Guid chatId, Guid userId)

@@ -1,8 +1,8 @@
 ﻿using System.Text.RegularExpressions;
-using AutoMapper;
 using ItemNest.Application.DTOs;
 using ItemNest.Application.Exceptions;
 using ItemNest.Application.Interfaces;
+using ItemNest.Application.Mappings;
 using ItemNest.Domain.Entities;
 using ItemNest.Domain.Enums;
 using ItemNest.Infrastructure.Data;
@@ -14,18 +14,15 @@ namespace ItemNest.Infrastructure.Services;
 public class ItemPostService : IItemPostService
 {
     private readonly ItemNestDbContext _context;
-    private readonly IMapper _mapper;
     private readonly IImageStorage _imageStorage;
     private readonly ILogger<ItemPostService> _logger;
 
     public ItemPostService(
         ItemNestDbContext context,
-        IMapper mapper,
         IImageStorage imageStorage,
         ILogger<ItemPostService> logger)
     {
         _context = context;
-        _mapper = mapper;
         _imageStorage = imageStorage;
         _logger = logger;
     }
@@ -85,7 +82,7 @@ public class ItemPostService : IItemPostService
             .Take(filter.PageSize)
             .ToListAsync();
 
-        var itemDtos = _mapper.Map<List<ItemPostDto>>(items);
+        var itemDtos = items.Select(x => x.ToDto()).ToList();
 
         await EnrichPostDtosAsync(itemDtos, currentUserId);
 
@@ -111,7 +108,7 @@ public class ItemPostService : IItemPostService
         if (post is null)
             throw new KeyNotFoundException("Post not found.");
 
-        var dto = _mapper.Map<ItemPostDto>(post);
+        var dto = post.ToDto();
         await EnrichPostDtosAsync([dto], currentUserId);
 
         return dto;
@@ -129,7 +126,7 @@ public class ItemPostService : IItemPostService
         if (post is null)
             throw new KeyNotFoundException("Post not found.");
 
-        var dto = _mapper.Map<ItemPostDto>(post);
+        var dto = post.ToDto();
         await EnrichPostDtosAsync([dto], currentUserId);
 
         return dto;
@@ -145,7 +142,7 @@ public class ItemPostService : IItemPostService
         if (!userExists)
             throw new KeyNotFoundException("User not found.");
 
-        var post = _mapper.Map<ItemPost>(dto);
+        var post = dto.ToEntity();
         post.Id = Guid.NewGuid();
         post.UserId = userId;
         post.Slug = await GenerateUniqueSlugAsync(dto.Title);
@@ -169,7 +166,7 @@ public class ItemPostService : IItemPostService
         if (!categoryExists)
             throw new KeyNotFoundException("Category not found.");
 
-        _mapper.Map(dto, post);
+        dto.ApplyTo(post);
 
         await _context.SaveChangesAsync();
 
@@ -202,7 +199,7 @@ public class ItemPostService : IItemPostService
             .OrderByDescending(x => x.CreatedAt)
             .ToListAsync();
 
-        var dtos = _mapper.Map<List<ItemPostDto>>(posts);
+        var dtos = posts.Select(x => x.ToDto()).ToList();
         await EnrichPostDtosAsync(dtos, userId);
 
         return dtos;
@@ -300,7 +297,7 @@ public class ItemPostService : IItemPostService
                 CategoryName = candidate.Category.Name,
                 MatchScore = score,
                 MatchReasons = reasons,
-                Images = _mapper.Map<List<ItemImageDto>>(candidate.Images)
+                Images = candidate.Images.Select(x => x.ToDto()).ToList()
             });
         }
 
@@ -321,7 +318,7 @@ public class ItemPostService : IItemPostService
             .OrderByDescending(x => x.CreatedAt)
             .ToListAsync();
 
-        var dtos = _mapper.Map<List<ItemPostDto>>(posts);
+        var dtos = posts.Select(x => x.ToDto()).ToList();
         await EnrichPostDtosAsync(dtos, null);
 
         return dtos;

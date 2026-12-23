@@ -1,7 +1,7 @@
-using AutoMapper;
 using ItemNest.Application.DTOs;
 using ItemNest.Application.Exceptions;
 using ItemNest.Application.Interfaces;
+using ItemNest.Application.Mappings;
 using ItemNest.Domain.Entities;
 using ItemNest.Infrastructure.Data;
 using Microsoft.EntityFrameworkCore;
@@ -12,7 +12,6 @@ public class ItemImageService : IItemImageService
 {
     private readonly ItemNestDbContext _context;
     private readonly IImageStorage _imageStorage;
-    private readonly IMapper _mapper;
 
     private static readonly string[] AllowedContentTypes =
     {
@@ -34,12 +33,10 @@ public class ItemImageService : IItemImageService
 
     public ItemImageService(
         ItemNestDbContext context,
-        IImageStorage imageStorage,
-        IMapper mapper)
+        IImageStorage imageStorage)
     {
         _context = context;
         _imageStorage = imageStorage;
-        _mapper = mapper;
     }
 
     public async Task<ItemImageDto> UploadAsync(
@@ -105,7 +102,7 @@ public class ItemImageService : IItemImageService
         _context.ItemImages.Add(image);
         await _context.SaveChangesAsync(cancellationToken);
 
-        return _mapper.Map<ItemImageDto>(image);
+        return image.ToDto();
     }
 
     public async Task<IReadOnlyList<ItemImageDto>> GetByPostIdAsync(
@@ -124,7 +121,7 @@ public class ItemImageService : IItemImageService
             .OrderBy(x => x.CreatedAt)
             .ToListAsync(cancellationToken);
 
-        return _mapper.Map<IReadOnlyList<ItemImageDto>>(images);
+        return images.Select(x => x.ToDto()).ToList();
     }
 
     public async Task DeleteAsync(

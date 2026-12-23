@@ -3,7 +3,6 @@ using FluentValidation;
 using FluentValidation.AspNetCore;
 using ItemNest.Application.Configurations;
 using ItemNest.Application.Interfaces;
-using ItemNest.Application.Mappings;
 using ItemNest.Application.Validators;
 using ItemNest.Infrastructure.Seed;
 using ItemNest.Infrastructure.Services;
@@ -14,8 +13,6 @@ public static class ApplicationServicesExtensions
 {
     public static IServiceCollection AddApplicationServices(this IServiceCollection services, IConfiguration configuration)
     {
-        services.AddAutoMapper(typeof(MappingProfile));
-
         services.AddScoped<IJwtTokenService, JwtTokenService>();
         services.AddSingleton<IGoogleTokenValidator, GoogleTokenValidator>();
         services.AddScoped<IAuthService, AuthService>();
