@@ -25,6 +25,12 @@ public class ItemPostsController : ControllerBase
         return Ok(posts);
     }
 
+    [HttpGet("map")]
+    public async Task<ActionResult<IReadOnlyList<MapPostDto>>> GetForMap([FromQuery] ItemPostFilterDto filter)
+    {
+        return Ok(await _itemPostService.GetForMapAsync(filter));
+    }
+
     [HttpGet("{id:guid}")]
     public async Task<ActionResult<ItemPostDto>> GetById(Guid id)
     {

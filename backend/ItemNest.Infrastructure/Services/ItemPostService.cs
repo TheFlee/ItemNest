@@ -13,6 +13,8 @@ namespace ItemNest.Infrastructure.Services;
 
 public class ItemPostService : IItemPostService
 {
+    private const int MaxMapPosts = 500;
+
     private readonly ItemNestDbContext _context;
     private readonly IImageStorage _imageStorage;
     private readonly ILogger<ItemPostService> _logger;
@@ -35,50 +37,7 @@ public class ItemPostService : IItemPostService
             .Include(x => x.User)
             .Include(x => x.Images);
 
-        if (filter.Type.HasValue)
-        {
-            query = query.Where(x => x.Type == filter.Type.Value);
-        }
-
-        if (filter.Status.HasValue)
-        {
-            query = query.Where(x => x.Status == filter.Status.Value);
-        }
-        else
-        {
-            query = query.Where(x => x.Status == PostStatus.Open);
-        }
-
-        if (filter.Color.HasValue)
-        {
-            query = query.Where(x => x.Color == filter.Color.Value);
-        }
-
-        if (filter.HasReward)
-        {
-            query = query.Where(x => x.Reward != null);
-        }
-
-        if (filter.CategoryId.HasValue)
-        {
-            query = query.Where(x => x.CategoryId == filter.CategoryId.Value);
-        }
-
-        foreach (var word in SearchText.Words(filter.Location ?? string.Empty))
-        {
-            query = query.Where(x =>
-                SearchText.Translate(x.Location, SearchText.From, SearchText.To).ToLower().Contains(word));
-        }
-
-        foreach (var word in SearchText.Words(filter.SearchTerm ?? string.Empty))
-        {
-            query = query.Where(x =>
-                SearchText.Translate(
-                    x.Title + " " + x.Description + " " + x.Location + " " + x.Category.Name,
-                    SearchText.From,
-                    SearchText.To).ToLower().Contains(word));
-        }
-
+        query = ApplyFilter(query, filter);
         query = ApplySorting(query, filter.SortBy, filter.SortDirection);
 
         var totalCount = await query.CountAsync();
@@ -100,6 +59,26 @@ public class ItemPostService : IItemPostService
             TotalCount = totalCount,
             TotalPages = (int)Math.Ceiling(totalCount / (double)filter.PageSize)
         };
+    }
+
+    public async Task<IReadOnlyList<MapPostDto>> GetForMapAsync(ItemPostFilterDto filter)
+    {
+        return await ApplyFilter(_context.ItemPosts.AsNoTracking(), filter)
+            .Where(x => x.Latitude != null && x.Longitude != null)
+            .OrderByDescending(x => x.CreatedAt)
+            .Take(MaxMapPosts)
+            .Select(x => new MapPostDto
+            {
+                Id = x.Id,
+                Slug = x.Slug,
+                Title = x.Title,
+                Type = x.Type,
+                Location = x.Location,
+                Reward = x.Reward,
+                Latitude = x.Latitude!.Value,
+                Longitude = x.Longitude!.Value
+            })
+            .ToListAsync();
     }
 
     public async Task<ItemPostDto> GetByIdAsync(Guid id, Guid? currentUserId = null)
@@ -416,6 +395,55 @@ public class ItemPostService : IItemPostService
         {
             post.IsFavorited = favoriteSet.Contains(post.Id);
         }
+    }
+
+    private static IQueryable<ItemPost> ApplyFilter(IQueryable<ItemPost> query, ItemPostFilterDto filter)
+    {
+        if (filter.Type.HasValue)
+        {
+            query = query.Where(x => x.Type == filter.Type.Value);
+        }
+
+        if (filter.Status.HasValue)
+        {
+            query = query.Where(x => x.Status == filter.Status.Value);
+        }
+        else
+        {
+            query = query.Where(x => x.Status == PostStatus.Open);
+        }
+
+        if (filter.Color.HasValue)
+        {
+            query = query.Where(x => x.Color == filter.Color.Value);
+        }
+
+        if (filter.HasReward)
+        {
+            query = query.Where(x => x.Reward != null);
+        }
+
+        if (filter.CategoryId.HasValue)
+        {
+            query = query.Where(x => x.CategoryId == filter.CategoryId.Value);
+        }
+
+        foreach (var word in SearchText.Words(filter.Location ?? string.Empty))
+        {
+            query = query.Where(x =>
+                SearchText.Translate(x.Location, SearchText.From, SearchText.To).ToLower().Contains(word));
+        }
+
+        foreach (var word in SearchText.Words(filter.SearchTerm ?? string.Empty))
+        {
+            query = query.Where(x =>
+                SearchText.Translate(
+                    x.Title + " " + x.Description + " " + x.Location + " " + x.Category.Name,
+                    SearchText.From,
+                    SearchText.To).ToLower().Contains(word));
+        }
+
+        return query;
     }
 
     private static IQueryable<ItemPost> ApplySorting(IQueryable<ItemPost> query, string? sortBy, string? sortDirection)

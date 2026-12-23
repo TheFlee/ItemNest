@@ -15,6 +15,7 @@ import ClaimList from "../../components/claims/ClaimList";
 import PageState from "../../components/common/PageState";
 import FormSelect from "../../components/forms/FormSelect";
 import FormTextarea from "../../components/forms/FormTextarea";
+import LazyMap from "../../components/map/LazyMap";
 import PostImageGallery from "../../components/posts/PostImageGallery";
 import PostImageManager from "../../components/posts/PostImageManager";
 import { useAuth } from "../../context/AuthContext";
@@ -110,7 +111,7 @@ export default function PostDetailsPage() {
 
   function buildUpdateRequest(nextStatus: number): UpdatePostRequest | null {
     if (!post) return null;
-    return { title: post.title, description: post.description, color: post.color, location: post.location, eventDate: post.eventDate, categoryId: post.categoryId, reward: post.reward, status: nextStatus };
+    return { title: post.title, description: post.description, color: post.color, location: post.location, latitude: post.latitude, longitude: post.longitude, eventDate: post.eventDate, categoryId: post.categoryId, reward: post.reward, status: nextStatus };
   }
 
   async function handleFavoriteToggle() {
@@ -487,6 +488,13 @@ export default function PostDetailsPage() {
           </section>
 
           {post.isOwner && claims.length > 0 && <ClaimList claims={claims} />}
+
+          {post.latitude !== null && post.longitude !== null && (
+            <section>
+              <h2 className="text-lg font-semibold text-[var(--text-primary)]">{t("map.area")}</h2>
+              <LazyMap area={{ latitude: post.latitude, longitude: post.longitude }} className="mt-3 h-72" />
+            </section>
+          )}
 
           {post.isOwner && (
             <PostImageManager itemPostId={post.id} images={post.images} onImagesChanged={handleImagesChanged} />

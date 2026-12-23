@@ -336,7 +336,7 @@ const az = {
     },
     finder: {
       0: "{{name}} bu əşyanın onun olduğunu deyir. Təsvir uyğun gəlir?",
-      1: "Əşyanın sahibinin {{name}} olduğunu təsdiqlədiniz. Təhvil verəndən sonra elanı qaytarılmış kimi qeyd edin.",
+      1: "Əşyanın sahibinin {{name}} olduğunu təsdiqlədiniz. Təhvil verəndən sonra elanı qaytarılıb kimi qeyd edin.",
       2: "Əşyanın sahibinin {{name}} olmadığını bildirdiniz.",
     },
     claimant: {
@@ -396,6 +396,17 @@ const az = {
         ],
       },
     ],
+  },
+  map: {
+    label: "Xəritə",
+    show: "Xəritə",
+    showList: "Siyahı",
+    mark: "Xəritədə qeyd et",
+    markHint: "Hadisənin baş verdiyi yerə klikləyin. Başqaları yalnız təxmini ərazini görür.",
+    remove: "Xəritədən sil",
+    area: "Təxmini ərazi",
+    coverage: "{{total}} elandan {{shown}} elanın xəritədə yeri var.",
+    failed: "Xəritəni yükləmək olmadı. Səhifəni yeniləyin.",
   },
   accountPage: {
     empty: "İstifadəçi məlumatlarını yükləmək olmadı.",

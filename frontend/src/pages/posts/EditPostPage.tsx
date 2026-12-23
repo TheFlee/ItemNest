@@ -10,8 +10,9 @@ import FormInput from "../../components/forms/FormInput";
 import RewardInput from "../../components/forms/RewardInput";
 import FormSelect from "../../components/forms/FormSelect";
 import FormTextarea from "../../components/forms/FormTextarea";
+import PlacePicker from "../../components/map/PlacePicker";
 import type { Category } from "../../types/category";
-import type { UpdatePostRequest } from "../../types/post";
+import type { MapPoint, UpdatePostRequest } from "../../types/post";
 import { getApiErrorMessage } from "../../utils/error";
 import { getItemColorOptions, getPostStatusOptions } from "../../utils/options";
 import { useToast } from "../../context/ToastContext";
@@ -50,6 +51,7 @@ export default function EditPostPage() {
   const { show } = useToast();
 
   const [categories, setCategories] = useState<Category[]>([]);
+  const [point, setPoint] = useState<MapPoint | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState("");
@@ -88,6 +90,11 @@ export default function EditPostPage() {
         setPostId(post.id);
         setIsLost(post.type === 0);
         setCategories(categoryData);
+        setPoint(
+          post.latitude !== null && post.longitude !== null
+            ? { latitude: post.latitude, longitude: post.longitude }
+            : null
+        );
         setForm({
           title: post.title,
           description: post.description,
@@ -182,6 +189,8 @@ export default function EditPostPage() {
         description: form.description.trim(),
         color: Number(form.color),
         location: form.location.trim(),
+        latitude: point?.latitude ?? null,
+        longitude: point?.longitude ?? null,
         eventDate: new Date(form.eventDate).toISOString(),
         categoryId: Number(form.categoryId),
         status: Number(form.status),
@@ -268,6 +277,9 @@ export default function EditPostPage() {
                 required
                 icon="location-outline"
               />
+              <div className="mt-3">
+                <PlacePicker value={point} onChange={setPoint} />
+              </div>
             </div>
 
             <div>

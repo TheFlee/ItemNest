@@ -11,9 +11,11 @@ vi.mock("../../api/itemPostApi", () => ({
   getPostBySlug: vi.fn(async () => ({
     id: "1", slug: "wallet", title: "Wallet", description: "Black", type, status: 0, color: 1, location: "Baku",
     eventDate: "2026-12-20T10:00:00Z", categoryId: 1, reward: type === 0 ? 50 : null, isOwner: true,
+    latitude: 40.4, longitude: 49.8,
   })),
   updatePost: vi.fn(() => new Promise(() => {})),
 }));
+vi.mock("../../components/map/LazyMap", () => ({ default: () => <p>map</p> }));
 vi.mock("../../api/categoryApi", () => ({ getCategories: async () => [{ id: 1, name: "Wallet" }] }));
 vi.mock("../../context/ToastContext", () => ({ useToast: () => ({ show: () => {} }) }));
 
@@ -51,3 +53,17 @@ test("a found post has no reward field", async () => {
   expect(await screen.findByDisplayValue("Baku")).not.toBeNull();
   expect(screen.queryByLabelText(/Reward in manats/)).toBeNull();
 });
+
+test.each([[false, 40.4, 49.8], [true, null, null]])(
+  "saving keeps the place unless it was removed (removed: %s)",
+  async (removed, latitude, longitude) => {
+    open();
+    const place = await screen.findByDisplayValue("Baku");
+    if (removed) fireEvent.click(screen.getByRole("button", { name: "Remove from the map" }));
+
+    fireEvent.submit(place.closest("form")!);
+
+    await waitFor(() =>
+      expect(updatePost).toHaveBeenLastCalledWith("1", expect.objectContaining({ latitude, longitude })));
+  }
+);

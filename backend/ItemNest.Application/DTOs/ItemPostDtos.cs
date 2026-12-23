@@ -54,6 +54,18 @@ public class CreateItemPostDto
     /// </summary>
     /// <example>50</example>
     public int? Reward { get; set; }
+
+    /// <summary>
+    /// Point on the map, empty when none was marked. Rounded to about 100 meters when saved.
+    /// </summary>
+    /// <example>40.409</example>
+    public double? Latitude { get; set; }
+
+    /// <summary>
+    /// Always set together with Latitude.
+    /// </summary>
+    /// <example>49.867</example>
+    public double? Longitude { get; set; }
 }
 
 /// <summary>
@@ -102,6 +114,18 @@ public class UpdateItemPostDto
     /// </summary>
     /// <example>50</example>
     public int? Reward { get; set; }
+
+    /// <summary>
+    /// Point on the map, empty when none was marked. Rounded to about 100 meters when saved.
+    /// </summary>
+    /// <example>40.409</example>
+    public double? Latitude { get; set; }
+
+    /// <summary>
+    /// Always set together with Latitude.
+    /// </summary>
+    /// <example>49.867</example>
+    public double? Longitude { get; set; }
 
     /// <summary>
     /// Updated status of the post.
@@ -199,6 +223,18 @@ public class ItemPostDto
     public int? Reward { get; set; }
 
     /// <summary>
+    /// Point on the map, empty when none was marked. Rounded to about 100 meters when saved.
+    /// </summary>
+    /// <example>40.409</example>
+    public double? Latitude { get; set; }
+
+    /// <summary>
+    /// Always set together with Latitude.
+    /// </summary>
+    /// <example>49.867</example>
+    public double? Longitude { get; set; }
+
+    /// <summary>
     /// Name of the category.
     /// </summary>
     /// <example>Wallet</example>
@@ -270,4 +306,24 @@ public class ItemPostFilterDto
     public string SortBy { get; set; } = "createdAt";
     public string SortDirection { get; set; } = "desc";
 
+}
+
+/// <summary>
+/// A post as shown on the map.
+/// </summary>
+public class MapPostDto
+{
+    public Guid Id { get; set; }
+    public string Slug { get; set; } = string.Empty;
+    public string Title { get; set; } = string.Empty;
+    public PostType Type { get; set; }
+    public string Location { get; set; } = string.Empty;
+
+    /// <summary>
+    /// In manats.
+    /// </summary>
+    public int? Reward { get; set; }
+
+    public double Latitude { get; set; }
+    public double Longitude { get; set; }
 }

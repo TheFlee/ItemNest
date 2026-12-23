@@ -11,6 +11,9 @@ public class ItemPost
     public PostStatus Status { get; set; }
     public ItemColor Color { get; set; }
     public string Location { get; set; } = null!;
+    /// <summary>Approximate, see DtoMappings. Set together with the longitude or not at all.</summary>
+    public double? Latitude { get; set; }
+    public double? Longitude { get; set; }
     public DateTimeOffset EventDate { get; set; }
     /// <summary>In manats. Only lost posts have one; ItemNest does not handle the payment.</summary>
     public int? Reward { get; set; }

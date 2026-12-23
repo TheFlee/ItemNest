@@ -3,16 +3,17 @@ import { useSearchParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { LLink } from "../../components/common/LLink";
 import { getCategories } from "../../api/categoryApi";
-import { getPosts } from "../../api/itemPostApi";
+import { getMapPosts, getPosts } from "../../api/itemPostApi";
 import ActionLink from "../../components/common/ActionLink";
 import PageState from "../../components/common/PageState";
 import PhotoCredit from "../../components/common/PhotoCredit";
 import Pagination from "../../components/common/Pagination";
+import PostsMap from "../../components/map/PostsMap";
 import PostCard from "../../components/posts/PostCard";
 import PostCardSkeleton from "../../components/posts/PostCardSkeleton";
 import { useAuth } from "../../context/AuthContext";
 import type { Category } from "../../types/category";
-import type { ItemPost, PostFilterParams } from "../../types/post";
+import type { ItemPost, MapPost, PostFilterParams } from "../../types/post";
 import { getCategoryIcon, getCategoryLabel } from "../../utils/category";
 import { getApiErrorMessage } from "../../utils/error";
 
@@ -50,7 +51,10 @@ export default function HomePage() {
     [searchParams, isAdmin]
   );
 
+  const isMap = searchParams.get("view") === "map";
+
   const [posts, setPosts] = useState<ItemPost[]>([]);
+  const [mapPosts, setMapPosts] = useState<MapPost[]>([]);
   const [categories, setCategories] = useState<Category[]>([]);
   const [pageNumber, setPageNumber] = useState(
     Math.max(1, parseOptionalNumber(searchParams.get("page")) ?? 1)
@@ -109,8 +113,10 @@ export default function HomePage() {
           sortDirection,
         };
 
-        const response = await getPosts(params);
+        const [response, found] = await Promise.all([getPosts(params), isMap ? getMapPosts(params) : []]);
         if (!isCurrent) return;
+
+        setMapPosts(found);
 
         setPosts(response.items);
         setTotalPages(response.totalPages);
@@ -130,7 +136,7 @@ export default function HomePage() {
     return () => {
       isCurrent = false;
     };
-  }, [filters, isAdmin, pageNumber, pageSize]);
+  }, [filters, isAdmin, isMap, pageNumber, pageSize]);
 
   useEffect(() => {
     window.scrollTo({ top: 0 });
@@ -145,8 +151,8 @@ export default function HomePage() {
     setPageNumber(1);
   }
 
-  function updateSearchParams(nextFilters: typeof filters, nextPageNumber = 1) {
-    const nextParams = new URLSearchParams();
+  function updateSearchParams(nextFilters: typeof filters, nextPageNumber = 1, nextIsMap = isMap) {
+    const nextParams = new URLSearchParams(nextIsMap ? { view: "map" } : undefined);
 
     if (nextFilters.searchTerm) {
       nextParams.set("search", nextFilters.searchTerm);
@@ -210,7 +216,7 @@ export default function HomePage() {
     };
 
     setFilters(clearedFilters);
-    setSearchParams(new URLSearchParams(), { replace: true });
+    setSearchParams(new URLSearchParams(isMap ? { view: "map" } : undefined), { replace: true });
   }
 
   function handlePageChange(nextPage: number) {
@@ -360,12 +366,24 @@ export default function HomePage() {
               >
                 {isFiltered ? t("home.resultCount", { count: totalCount }) : t("home.latest")}
               </h2>
-              <FilterSelect
-                label={t("common.sortBy")}
-                value={filters.sortValue}
-                onChange={(value) => chooseFilter({ sortValue: value })}
-                options={sortByOptions}
-              />
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => updateSearchParams(filters, 1, !isMap)}
+                  className="inline-flex h-10 items-center gap-2 rounded-lg border border-[var(--border)] bg-white px-3.5 text-sm font-semibold text-[var(--text-primary)] hover:border-[var(--text-secondary)]"
+                >
+                  <ion-icon name={isMap ? "grid-outline" : "map-outline"} style={{ fontSize: "17px" }} />
+                  {t(isMap ? "map.showList" : "map.show")}
+                </button>
+                {!isMap && (
+                  <FilterSelect
+                    label={t("common.sortBy")}
+                    value={filters.sortValue}
+                    onChange={(value) => chooseFilter({ sortValue: value })}
+                    options={sortByOptions}
+                  />
+                )}
+              </div>
             </div>
 
             {/* Categories */}
@@ -492,6 +510,8 @@ export default function HomePage() {
               <ActionLink to="/create-post">{t("nav.createPost")}</ActionLink>
             </div>
           </div>
+        ) : isMap ? (
+          <PostsMap posts={mapPosts} totalCount={totalCount} />
         ) : (
           <>
             <div className="grid gap-x-6 gap-y-10 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">

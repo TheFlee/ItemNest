@@ -397,6 +397,17 @@ const en = {
       },
     ],
   },
+  map: {
+    label: "Map",
+    show: "Map",
+    showList: "List",
+    mark: "Mark on the map",
+    markHint: "Click where it happened. Others see only the approximate area.",
+    remove: "Remove from the map",
+    area: "Approximate area",
+    coverage: "{{shown}} of {{total}} posts have a place on the map.",
+    failed: "The map could not be loaded. Refresh the page to try again.",
+  },
   accountPage: {
     empty: "User information could not be loaded.",
     roleMember: "Member",

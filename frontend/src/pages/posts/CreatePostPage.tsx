@@ -10,7 +10,9 @@ import FormInput from "../../components/forms/FormInput";
 import RewardInput from "../../components/forms/RewardInput";
 import FormSelect from "../../components/forms/FormSelect";
 import FormTextarea from "../../components/forms/FormTextarea";
+import PlacePicker from "../../components/map/PlacePicker";
 import type { Category } from "../../types/category";
+import type { MapPoint } from "../../types/post";
 import { getCategoryLabel } from "../../utils/category";
 import { getApiErrorMessage } from "../../utils/error";
 import { getItemColorOptions } from "../../utils/options";
@@ -45,6 +47,7 @@ export default function CreatePostPage() {
 
   const [categories, setCategories] = useState<Category[]>([]);
   const [selectedFiles, setSelectedFiles] = useState<File[]>([]);
+  const [point, setPoint] = useState<MapPoint | null>(null);
   const [isLoadingCategories, setIsLoadingCategories] = useState(true);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState("");
@@ -176,6 +179,8 @@ export default function CreatePostPage() {
         type: Number(form.type),
         color: Number(form.color),
         location: form.location.trim(),
+        latitude: point?.latitude ?? null,
+        longitude: point?.longitude ?? null,
         eventDate: new Date(form.eventDate).toISOString(),
         categoryId: Number(form.categoryId),
         reward: isLost && form.reward ? Number(form.reward) : null,
@@ -300,6 +305,10 @@ export default function CreatePostPage() {
                 required
                 icon="location-outline"
               />
+
+              <div className="md:col-span-2">
+                <PlacePicker value={point} onChange={setPoint} />
+              </div>
 
               <FormInput
                 label={t("createPostPage.form.eventDate")}

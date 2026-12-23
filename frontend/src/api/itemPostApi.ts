@@ -2,6 +2,7 @@ import api from "./axios";
 import type {
   CreatePostRequest,
   ItemPost,
+  MapPost,
   MatchedItemPost,
   PagedResponse,
   PostFilterParams,
@@ -12,6 +13,12 @@ export async function getPosts(
   params: PostFilterParams
 ): Promise<PagedResponse<ItemPost>> {
   const response = await api.get<PagedResponse<ItemPost>>("/itemposts", { params });
+  return response.data;
+}
+
+/** Posts that fit the filter and have a point on the map. Paging and sorting do not apply. */
+export async function getMapPosts(params: PostFilterParams): Promise<MapPost[]> {
+  const response = await api.get<MapPost[]>("/itemposts/map", { params });
   return response.data;
 }
 

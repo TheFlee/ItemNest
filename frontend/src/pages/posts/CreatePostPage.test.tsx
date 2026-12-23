@@ -6,6 +6,11 @@ import i18n from "../../i18n";
 import CreatePostPage from "./CreatePostPage";
 
 vi.mock("../../api/itemPostApi", () => ({ createPost: vi.fn(() => new Promise(() => {})) }));
+vi.mock("../../components/map/LazyMap", () => ({
+  default: ({ onPick }: { onPick: (point: object) => void }) => (
+    <button type="button" onClick={() => onPick({ latitude: 40.4, longitude: 49.8 })}>pick</button>
+  ),
+}));
 vi.mock("../../api/itemImageApi", () => ({ uploadImages: vi.fn() }));
 vi.mock("../../api/categoryApi", () => ({ getCategories: async () => [{ id: 1, name: "Wallet" }] }));
 vi.mock("../../context/ToastContext", () => ({ useToast: () => ({ show: () => {} }) }));
@@ -69,4 +74,22 @@ test("a found item cannot ask for a reward", async () => {
   await fillAndSend();
 
   expect(createPost).toHaveBeenLastCalledWith(expect.objectContaining({ reward: null }));
+});
+
+test("a point marked on the map is sent with the post", async () => {
+  open("/en/create-post?type=lost");
+  fireEvent.click(await screen.findByRole("button", { name: "Mark on the map" }));
+  fireEvent.click(screen.getByRole("button", { name: "pick" }));
+
+  await fillAndSend();
+
+  expect(createPost).toHaveBeenLastCalledWith(expect.objectContaining({ latitude: 40.4, longitude: 49.8 }));
+});
+
+test("a post without a point is sent without one", async () => {
+  open("/en/create-post?type=lost");
+
+  await fillAndSend();
+
+  expect(createPost).toHaveBeenLastCalledWith(expect.objectContaining({ latitude: null, longitude: null }));
 });

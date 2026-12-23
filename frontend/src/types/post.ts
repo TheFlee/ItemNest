@@ -4,6 +4,22 @@ export interface ItemImage {
   createdAt: string;
 }
 
+/** Approximate point on the map. */
+export interface MapPoint {
+  latitude: number;
+  longitude: number;
+}
+
+export interface MapPost extends MapPoint {
+  id: string;
+  slug: string;
+  title: string;
+  type: number;
+  location: string;
+  /** In manats. */
+  reward: number | null;
+}
+
 export interface ItemPost {
   id: string;
   slug: string;
@@ -13,6 +29,9 @@ export interface ItemPost {
   status: number;
   color: number;
   location: string;
+  /** Set together with the longitude or not at all. */
+  latitude: number | null;
+  longitude: number | null;
   eventDate: string;
   createdAt: string;
   updatedAt: string | null;
@@ -58,6 +77,9 @@ export interface CreatePostRequest {
   type: number;
   color: number;
   location: string;
+  /** Set together with the longitude or not at all. */
+  latitude: number | null;
+  longitude: number | null;
   eventDate: string;
   categoryId: number;
   /** In manats. Only lost posts have one. */
@@ -69,6 +91,9 @@ export interface UpdatePostRequest {
   description: string;
   color: number;
   location: string;
+  /** Set together with the longitude or not at all. */
+  latitude: number | null;
+  longitude: number | null;
   eventDate: string;
   categoryId: number;
   /** In manats. Only lost posts have one. */

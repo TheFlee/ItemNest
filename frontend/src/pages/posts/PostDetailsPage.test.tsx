@@ -16,6 +16,7 @@ const claim = {
   details: "A dog photo inside", reward: null, status: 0, createdAt: "2026-12-20T10:00:00Z",
 };
 
+vi.mock("../../components/map/LazyMap", () => ({ default: ({ area }: { area: object }) => <p>{JSON.stringify(area)}</p> }));
 vi.mock("../../api/chatApi", () => ({ getUserChats: vi.fn(async () => []) }));
 vi.mock("../../api/claimApi", () => ({ getPostClaims: vi.fn(async () => []) }));
 
@@ -24,6 +25,7 @@ vi.mock("../../api/itemPostApi", () => ({
     id: "1", slug: "lost-wallet", title: "Lost wallet", description: "Black leather", type, status: 0, color: 1,
     location: "Baku", eventDate: "2026-12-20T10:00:00Z", createdAt: "2026-12-20T10:00:00Z", categoryId: 1,
     categoryName: "Wallet", userFullName: "Test User", images: [], isOwner, isFavorited: false, reward: 50,
+    latitude: 40.4, longitude: 49.8,
     userReturnedCount: returnedCount,
   })),
   getPostMatches: vi.fn(async () => []),
@@ -111,7 +113,13 @@ test("a lost item shows its reward", async () => {
   expect(await screen.findByText("post.reward")).not.toBeNull();
 });
 
-test("marking a post as returned keeps its reward", async () => {
+test("a marked place is shown on the map", async () => {
+  openPost();
+
+  expect(await screen.findByText('{"latitude":40.4,"longitude":49.8}')).not.toBeNull();
+});
+
+test("marking a post as returned keeps its reward and place", async () => {
   vi.stubGlobal("confirm", () => true);
   isOwner = true;
   openPost();
@@ -119,7 +127,7 @@ test("marking a post as returned keeps its reward", async () => {
   fireEvent.click(await screen.findByRole("button", { name: "postDetails.actions.markAsReturned" }));
 
   await waitFor(() =>
-    expect(updatePost).toHaveBeenCalledWith("1", expect.objectContaining({ status: 1, reward: 50 })));
+    expect(updatePost).toHaveBeenCalledWith("1", expect.objectContaining({ status: 1, reward: 50, latitude: 40.4, longitude: 49.8 })));
 });
 
 test("a signed-in visitor can say that a found item is theirs", async () => {

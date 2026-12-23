@@ -41,7 +41,7 @@ public static partial class PostMatcher
         var score = CategoryPoints
             + WordPoints * WordSimilarity(lost, found)
             + ColorPoints * ColorSimilarity(lost.Color, found.Color)
-            + (IsSamePlace(lost.Location, found.Location) ? PlacePoints : 0)
+            + PlacePoints * PlaceSimilarity(lost, found)
             + DatePoints * DateSimilarity((found.EventDate.Date - lost.EventDate.Date).Days);
 
         return (int)Math.Round(score);
@@ -66,6 +66,34 @@ public static partial class PostMatcher
         if (lost == found)
             return 1;
         return SimilarColors.Contains((lost, found)) || SimilarColors.Contains((found, lost)) ? 0.5 : 0;
+    }
+
+    /// <summary>Marked points say more than names; without two of them the names decide.</summary>
+    private static double PlaceSimilarity(ItemPost lost, ItemPost found)
+    {
+        if (DistanceInKilometers(lost, found) is not { } distance)
+            return IsSamePlace(lost.Location, found.Location) ? 1 : 0;
+
+        return distance switch
+        {
+            <= 1 => 1,
+            <= 3 => 0.5,
+            _ => 0
+        };
+    }
+
+    /// <summary>Treats the ground as flat, which is exact enough within one city.</summary>
+    private static double? DistanceInKilometers(ItemPost first, ItemPost second)
+    {
+        const double kilometersPerDegree = 111.2;
+
+        if (first is not { Latitude: { } latitude, Longitude: { } longitude }
+            || second is not { Latitude: { } otherLatitude, Longitude: { } otherLongitude })
+            return null;
+
+        var north = (otherLatitude - latitude) * kilometersPerDegree;
+        var east = (otherLongitude - longitude) * kilometersPerDegree * Math.Cos(double.DegreesToRadians(latitude));
+        return Math.Sqrt(north * north + east * east);
     }
 
     /// <summary>"28 May metro" and "28 May, Baku" are the same place; two metro stations are not.</summary>
