@@ -3,12 +3,14 @@ import { useParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { useAuth } from "../../context/AuthContext";
 import { getUserChats } from "../../api/chatApi";
+import { blockUser, unblockUser } from "../../api/userApi";
 import { LLink } from "../../components/common/LLink";
 import ClaimBar from "../../components/claims/ClaimBar";
 import { useToast } from "../../context/ToastContext";
 import { useLangNavigate } from "../../hooks/useLangPath";
 import { useChat } from "../../hooks/useChat";
 import type { ChatItem } from "../../types/chat";
+import { getApiErrorMessage } from "../../utils/error";
 import { formatTime } from "../../utils/format";
 
 export default function ChatPage() {
@@ -64,8 +66,25 @@ export default function ChatPage() {
       setContent("");
     } catch {
       show(t("chatPage.sendFailed"), "error");
+      // The other person may have blocked this chat meanwhile.
+      getUserChats()
+        .then((chats) => setChat(chats.find((item) => item.id === chatId) ?? null))
+        .catch(() => {});
     } finally {
       setIsSending(false);
+    }
+  }
+
+  async function setBlocked(isBlocked: boolean) {
+    if (!chat) return;
+    if (isBlocked && !window.confirm(t("chatPage.blockConfirm", { name: chat.otherUserFullName }))) return;
+
+    try {
+      await (isBlocked ? blockUser : unblockUser)(chat.otherUserId);
+      // After unblocking, the other person's own block may still stand; the server then says so.
+      setChat({ ...chat, isBlockedByMe: isBlocked, canMessage: !isBlocked });
+    } catch (error) {
+      show(getApiErrorMessage(error), "error");
     }
   }
 
@@ -112,6 +131,16 @@ export default function ChatPage() {
             {t("chatPage.connecting")}
           </p>
         )}
+
+        {chat && !chat.isBlockedByMe && (
+          <button
+            type="button"
+            onClick={() => void setBlocked(true)}
+            className="shrink-0 rounded-lg px-3 py-2 text-sm font-medium text-[var(--text-secondary)] hover:bg-[var(--bg-surface)] hover:text-[var(--text-primary)]"
+          >
+            {t("chatPage.block")}
+          </button>
+        )}
       </header>
 
       {chat && claim && (
@@ -155,34 +184,53 @@ export default function ChatPage() {
         )}
       </div>
 
-      <div className="border-t border-[var(--border)] p-3 sm:p-4">
-        <div className="flex items-end gap-2">
-          <textarea
-            value={content}
-            onChange={(e) => setContent(e.target.value)}
-            onKeyDown={handleKeyDown}
-            aria-label={t("chatPage.placeholder")}
-            aria-invalid={isOverLimit}
-            placeholder={t("chatPage.placeholder")}
-            rows={1}
-            className="field-sizing-content max-h-32 min-h-11 flex-1 resize-none rounded-xl border border-[var(--border)] bg-[var(--bg-card)] px-4 py-2.5 text-[0.9375rem] outline-none placeholder:text-[var(--text-secondary)] focus:border-[var(--accent)] aria-invalid:border-red-600"
-          />
-          <button
-            type="button"
-            onClick={() => void handleSend()}
-            disabled={!canSend}
-            aria-label={t("chatPage.send")}
-            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[var(--accent)] text-white hover:bg-[var(--accent-hover)] disabled:cursor-not-allowed disabled:bg-[var(--bg-surface)] disabled:text-[var(--text-secondary)]"
-          >
-            <ion-icon name="send" style={{ fontSize: "18px" }} />
-          </button>
-        </div>
-        {content.length > 1800 && (
-          <p className={`mt-1.5 text-right text-xs ${isOverLimit ? "text-red-700" : "text-[var(--text-secondary)]"}`}>
-            {content.length}/2000
+      {chat?.canMessage === false ? (
+        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[var(--border)] px-4 py-4 text-[0.9375rem] text-[var(--text-primary)] sm:px-5">
+          <p role="status">
+            {chat.isBlockedByMe
+              ? t("chatPage.blockedByMe", { name: chat.otherUserFullName })
+              : t("chatPage.cannotWrite")}
           </p>
-        )}
-      </div>
+          {chat.isBlockedByMe && (
+            <button
+              type="button"
+              onClick={() => void setBlocked(false)}
+              className="rounded-xl border border-[var(--border)] px-4 py-2.5 text-sm font-semibold hover:bg-[var(--bg-surface)]"
+            >
+              {t("chatPage.unblock")}
+            </button>
+          )}
+        </div>
+      ) : (
+        <div className="border-t border-[var(--border)] p-3 sm:p-4">
+          <div className="flex items-end gap-2">
+            <textarea
+              value={content}
+              onChange={(e) => setContent(e.target.value)}
+              onKeyDown={handleKeyDown}
+              aria-label={t("chatPage.placeholder")}
+              aria-invalid={isOverLimit}
+              placeholder={t("chatPage.placeholder")}
+              rows={1}
+              className="field-sizing-content max-h-32 min-h-11 flex-1 resize-none rounded-xl border border-[var(--border)] bg-[var(--bg-card)] px-4 py-2.5 text-[0.9375rem] outline-none placeholder:text-[var(--text-secondary)] focus:border-[var(--accent)] aria-invalid:border-red-600"
+            />
+            <button
+              type="button"
+              onClick={() => void handleSend()}
+              disabled={!canSend}
+              aria-label={t("chatPage.send")}
+              className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[var(--accent)] text-white hover:bg-[var(--accent-hover)] disabled:cursor-not-allowed disabled:bg-[var(--bg-surface)] disabled:text-[var(--text-secondary)]"
+            >
+              <ion-icon name="send" style={{ fontSize: "18px" }} />
+            </button>
+          </div>
+          {content.length > 1800 && (
+            <p className={`mt-1.5 text-right text-xs ${isOverLimit ? "text-red-700" : "text-[var(--text-secondary)]"}`}>
+              {content.length}/2000
+            </p>
+          )}
+        </div>
+      )}
     </div>
   );
 }

@@ -8,6 +8,7 @@ import Navbar from "./Navbar";
 const auth = vi.hoisted(() => ({ roles: null as string[] | null }));
 
 vi.mock("../../api/chatApi", () => ({ getUserChats: async () => [{ unreadCount: 3 }] }));
+vi.mock("../../api/alertApi", () => ({ getAlerts: async () => [{ isRead: false }, { isRead: false }, { isRead: true }] }));
 vi.mock("../../context/AuthContext", () => ({
   useAuth: () => {
     const user = auth.roles && { id: "1", fullName: "Test User", email: "a@b.c", roles: auth.roles };
@@ -34,13 +35,25 @@ afterEach(cleanup);
 test("the main menu has only the daily pages", () => {
   show(<Navbar />, ["User"]);
 
-  expect(links()).toEqual(["/en", "/en", "/en/my-posts", "/en/chats", "/en/create-post"]);
+  expect(links()).toEqual(["/en", "/en", "/en/my-posts", "/en/chats", "/en/alerts", "/en/create-post"]);
 });
 
 test("the unread count is shown next to Messages", async () => {
   show(<Navbar />, ["User"]);
 
   expect((await screen.findByText("3")).closest("a")!.getAttribute("href")).toBe("/en/chats");
+});
+
+test("the bell shows how many alerts are new", async () => {
+  show(<Navbar />, ["User"]);
+
+  expect((await screen.findByRole("link", { name: "Alerts, 2 new" })).getAttribute("href")).toBe("/en/alerts");
+});
+
+test("guests have no bell", () => {
+  show(<Navbar />, null);
+
+  expect(links()).not.toContain("/en/alerts");
 });
 
 test("the name opens the personal menu, and Escape closes it", () => {

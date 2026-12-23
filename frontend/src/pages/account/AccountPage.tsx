@@ -1,5 +1,7 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
+import BlockedUsers from "../../components/account/BlockedUsers";
+import DeleteAccount from "../../components/account/DeleteAccount";
 import PageHeader from "../../components/common/PageHeader";
 import PageState from "../../components/common/PageState";
 import FormInput from "../../components/forms/FormInput";
@@ -252,6 +254,10 @@ export default function AccountPage() {
           </form>
         </section>
       </section>
+
+      <BlockedUsers />
+      {/* Administrators have to give up their role first. */}
+      {!user.roles.includes("Admin") && <DeleteAccount />}
     </div>
   );
 }

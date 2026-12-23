@@ -3,7 +3,7 @@ import PageHeader from "../../components/common/PageHeader";
 import { formatDate } from "../../utils/format";
 
 /** Change this together with the text. */
-const UPDATED_AT = "2026-12-23";
+const UPDATED_AT = "2026-12-24";
 
 interface Section {
   title: string;

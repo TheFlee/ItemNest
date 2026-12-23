@@ -24,6 +24,7 @@ import MyPostsPage from "../pages/posts/MyPostsPage";
 import PostDetailsPage from "../pages/posts/PostDetailsPage";
 import PrivacyPage from "../pages/privacy/PrivacyPage";
 import MyReportsPage from "../pages/reports/MyReportsPage";
+import AlertsPage from "../pages/alerts/AlertsPage";
 import ChatsPage from "../pages/chat/ChatsPage";
 import ChatPage from "../pages/chat/ChatPage";
 import LocaleLayout from "./LocaleLayout";
@@ -64,6 +65,7 @@ export default function AppRouter() {
               <Route path="create-post" element={<Page titleKey="nav.createPost"><CreatePostPage /></Page>} />
               <Route path="posts/:slug/edit" element={<Page titleKey="editPostPage.title"><EditPostPage /></Page>} />
               <Route path="my-reports" element={<Page titleKey="nav.myReports"><MyReportsPage /></Page>} />
+              <Route path="alerts" element={<Page titleKey="alertsPage.title"><AlertsPage /></Page>} />
               <Route path="chats" element={<Page titleKey="nav.messages"><ChatsPage /></Page>} />
               <Route path="chats/:chatId" element={<Page titleKey="chatPage.title"><ChatPage /></Page>} />
             </Route>

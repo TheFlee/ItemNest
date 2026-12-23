@@ -12,6 +12,9 @@ export interface ChatItem {
   unreadCount: number;
   /** Set when one of the two said the found item is theirs. */
   claim: Claim | null;
+  /** False when either of the two blocked the other. */
+  canMessage: boolean;
+  isBlockedByMe: boolean;
   createdAt: string;
 }
 
