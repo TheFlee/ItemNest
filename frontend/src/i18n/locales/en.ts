@@ -749,6 +749,7 @@ const en = {
   },
   createPostPage: {
     badge: "Post publishing",
+    successMessage: "Post was created successfully.",
     title: "Create Post",
     description: "Publish a lost or found item with clear details and optional images.",
     backToDashboard: "← Back to dashboard",

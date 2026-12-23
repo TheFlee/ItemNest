@@ -751,6 +751,7 @@ const az = {
   },
   createPostPage: {
     badge: "Elan dərci",
+    successMessage: "Elan uğurla yaradıldı.",
     title: "Elan yarat",
     description: "İtirilmiş və ya tapılmış əşyanı aydın məlumat və isteğe bağlı şəkillərlə dərc edin.",
     backToDashboard: "← Panelə qayıt",

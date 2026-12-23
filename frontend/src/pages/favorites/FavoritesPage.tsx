@@ -43,7 +43,7 @@ export default function FavoritesPage() {
     try {
       await removeFavorite(itemPostId);
       setFavorites((prev) => prev.filter((x) => x.itemPostId !== itemPostId));
-      show(t("favoritesPage.removeSuccess") ?? "Removed from favorites", "success");
+      show(t("favoritesPage.messages.removed"), "success");
     } catch (error: any) {
       setErrorMessage(getApiErrorMessage(error));
     } finally {
