@@ -30,6 +30,12 @@ RUN dotnet publish backend/ItemNest.Api/ItemNest.Api.csproj \
     --no-restore \
     /p:UseAppHost=false
 
+# The image library brings native files for every platform, over 200 MB. Keep only this image's.
+ARG TARGETARCH
+RUN find /app/publish/runtimes -mindepth 1 -maxdepth 1 \
+    ! -name unix ! -name linux ! -name "linux-$(echo "$TARGETARCH" | sed s/amd64/x64/)" \
+    -exec rm -r {} +
+
 FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS final
 
 WORKDIR /app

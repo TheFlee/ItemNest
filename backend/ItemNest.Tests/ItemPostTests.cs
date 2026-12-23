@@ -1,6 +1,6 @@
 using System.Net;
-using System.Net.Http.Headers;
 using System.Net.Http.Json;
+using ImageMagick;
 using ItemNest.Application.DTOs;
 using ItemNest.Domain.Enums;
 
@@ -303,11 +303,9 @@ public class ItemPostTests(ApiFactory factory)
     {
         var (owner, _) = await factory.SignUpAsync();
         var post = await owner.CreatePostAsync();
-        var file = new ByteArrayContent([1, 2, 3]);
-        file.Headers.ContentType = new MediaTypeHeaderValue("image/png");
         var image = await (await owner.PostAsync(
                 $"/api/itemposts/{post.Id}/images",
-                new MultipartFormDataContent { { file, "File", "photo.png" } }))
+                TestPhotos.Form(TestPhotos.Create(MagickFormat.Png), "image/png", "photo.png")))
             .ReadAsync<ItemImageDto>();
         var path = Path.Combine(factory.WebRoot, image.ImageUrl.TrimStart('/'));
         Assert.True(File.Exists(path));

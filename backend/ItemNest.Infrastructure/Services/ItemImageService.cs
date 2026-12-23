@@ -83,10 +83,12 @@ public class ItemImageService : IItemImageService
         if (post.Images.Count >= MaxImageCountPerPost)
             throw new InvalidOperationException("A post can have a maximum of 5 images.");
 
-        var storedFileName = $"{Guid.NewGuid()}{extension}";
+        var photo = await PhotoCleaner.CleanAsync(stream, cancellationToken);
+        var storedFileName = $"{Guid.NewGuid()}{photo.Extension}";
         var relativeKey = $"uploads/itemposts/{storedFileName}";
 
-        var imageUrl = await _imageStorage.SaveAsync(relativeKey, stream, contentType, cancellationToken);
+        using var content = new MemoryStream(photo.Content);
+        var imageUrl = await _imageStorage.SaveAsync(relativeKey, content, photo.ContentType, cancellationToken);
 
         var image = new ItemImage
         {
@@ -94,8 +96,8 @@ public class ItemImageService : IItemImageService
             ItemPostId = itemPostId,
             ImageUrl = imageUrl,
             StoredFileName = relativeKey,
-            ContentType = contentType,
-            FileSize = length,
+            ContentType = photo.ContentType,
+            FileSize = photo.Content.Length,
             CreatedAt = DateTimeOffset.UtcNow
         };
 

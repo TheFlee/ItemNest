@@ -355,7 +355,7 @@ const az = {
           "Elanlarınız: başlıq, təsvir, yer, tarix, şəkillər və mükafat.",
           "Adınız və neçə əşya qaytardığınız.",
           "Xəritədə yer qeyd etsəniz, onun təxmini ətrafı. Dəqiq nöqtə saxlanılmır.",
-          "Şəkillər yüklədiyiniz kimi dərc olunur. Telefonla çəkilən şəkildə çəkildiyi yer barədə məlumat ola bilər. Kamerada məkan məlumatını söndürün və ya şəklin ekran görüntüsünü yükləyin.",
+          "Şəkilləriniz. Telefonun şəklə əlavə etdiyi gizli məlumatı, məsələn, çəkildiyi yeri və vaxtı, yükləyərkən silirik.",
         ],
       },
       {

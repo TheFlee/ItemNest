@@ -355,7 +355,7 @@ const en = {
           "Your posts: title, description, place, date, photos and reward.",
           "Your name, and how many items you have returned.",
           "If you mark a place on the map, an approximate area around it. The exact point is not saved.",
-          "Photos are published exactly as you upload them. A photo from a phone can contain the place where it was taken, so turn location off in the camera, or upload a screenshot of the photo.",
+          "Your photos, without the hidden data that phones add, such as the place and time they were taken. We remove it when you upload.",
         ],
       },
       {
