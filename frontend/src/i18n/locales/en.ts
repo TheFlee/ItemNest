@@ -10,6 +10,7 @@ const en = {
   nav: {
     browse: "Browse",
     messages: "Messages",
+    alertsNew: "Alerts, {{count}} new",
     admin: "Admin",
     mainMenu: "Main menu",
     home: "Home",
@@ -372,6 +373,7 @@ const en = {
           "Your name and email address. Other people never see the email address.",
           "Your password in scrambled form, so nobody can read it. If you sign in with Google, we get only your name and email address.",
           "The posts you saved and the reports you sent. Administrators see who sent a report.",
+          "The people you blocked. We don't tell them.",
         ],
       },
       {
@@ -392,7 +394,7 @@ const en = {
         title: "Deleting your data",
         points: [
           "You can delete a post at any time. Its photos and all messages about it are deleted with it.",
-          "There is no button for deleting a whole account yet.",
+          "You can delete your whole account on the Account page. Your posts, photos, chats, claims and reports are deleted at once, also for the people you wrote to.",
         ],
       },
     ],
@@ -444,6 +446,20 @@ const en = {
       minLength: "New password must be at least 6 characters long.",
       mismatch: "New password and confirmation do not match.",
       success: "Your password was updated successfully.",
+    },
+    blocked: {
+      title: "Blocked people",
+      description: "They can't write to you or claim items you found.",
+    },
+    delete: {
+      title: "Delete account",
+      description: "Your posts, photos, chats, claims and reports are deleted with it. This cannot be undone.",
+      open: "Delete my account",
+      email: "Your email",
+      emailHint: "Type {{email}} to confirm.",
+      confirm: "Delete forever",
+      cancel: "Cancel",
+      done: "Your account was deleted.",
     },
   },
   favoritesPage: {
@@ -657,7 +673,18 @@ const en = {
   chat: {
     startChat: "Send a message",
   },
+  alertsPage: {
+    title: "Alerts",
+    empty: "No alerts yet. When someone posts an item that may be yours, we'll tell you here.",
+    mayMatch: "May match your post “{{title}}”",
+    new: "New",
+  },
   chatPage: {
+    block: "Block",
+    unblock: "Unblock",
+    blockConfirm: "Block {{name}}? Neither of you will be able to write to the other. We won't tell them.",
+    blockedByMe: "You blocked {{name}}. Neither of you can write here.",
+    cannotWrite: "You can't write to this person.",
     safety: "Don't send money before you have the item. ItemNest never asks for payment.",
     send: "Send",
     back: "Back to messages",

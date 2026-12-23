@@ -36,8 +36,25 @@ public static partial class PostMatcher
         (ItemColor.Silver, ItemColor.Gray)
     ];
 
-    public static int Score(ItemPost lost, ItemPost found)
+    /// <summary>Open posts by other people that are worth scoring against this one.</summary>
+    public static IQueryable<ItemPost> PossibleMatchesFor(this IQueryable<ItemPost> posts, ItemPost post)
     {
+        var oppositeType = post.Type == PostType.Lost ? PostType.Found : PostType.Lost;
+        var minDate = post.EventDate.Date.AddDays(-30);
+        var maxDate = post.EventDate.Date.AddDays(30);
+
+        return posts
+            .Where(x => x.UserId != post.UserId)
+            .Where(x => x.Type == oppositeType)
+            .Where(x => x.CategoryId == post.CategoryId)
+            .Where(x => x.EventDate >= minDate && x.EventDate <= maxDate)
+            .Where(x => x.Status == PostStatus.Open);
+    }
+
+    /// <summary>Takes one lost and one found post, in either order.</summary>
+    public static int Score(ItemPost first, ItemPost second)
+    {
+        var (lost, found) = first.Type == PostType.Lost ? (first, second) : (second, first);
         var score = CategoryPoints
             + WordPoints * WordSimilarity(lost, found)
             + ColorPoints * ColorSimilarity(lost.Color, found.Color)

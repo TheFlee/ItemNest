@@ -1,9 +1,11 @@
 import { useEffect, useRef, useState } from "react";
+import { useLocation } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { useAuth } from "../../context/AuthContext";
 import { LLink, LNavLink } from "../common/LLink";
 import Logo from "../common/Logo";
 import LanguageSwitcher from "./LanguageSwitcher";
+import { getAlerts } from "../../api/alertApi";
 import { getUserChats } from "../../api/chatApi";
 
 interface NavItem {
@@ -39,6 +41,10 @@ export default function Navbar() {
   const [phoneMenuOpen, setPhoneMenuOpen] = useState(false);
   const [userMenuOpen, setUserMenuOpen] = useState(false);
   const [totalUnread, setTotalUnread] = useState(0);
+  const [newAlerts, setNewAlerts] = useState(0);
+  const { pathname } = useLocation();
+  // Opening that page marks everything as read.
+  const shownAlerts = pathname.endsWith("/alerts") ? 0 : newAlerts;
   const userMenuRef = useRef<HTMLDivElement>(null);
   const isAdmin = user?.roles.includes("Admin") ?? false;
 
@@ -53,11 +59,23 @@ export default function Navbar() {
         // ignore polling errors
       }
     };
+    const fetchAlerts = async () => {
+      try {
+        setNewAlerts((await getAlerts()).filter((alert) => !alert.isRead).length);
+      } catch {
+        // ignore polling errors
+      }
+    };
 
-    void fetchUnread();
-    const id = setInterval(() => { void fetchUnread(); }, 30_000);
+    const refresh = () => {
+      void fetchUnread();
+      void fetchAlerts();
+    };
+
+    refresh();
+    const id = setInterval(refresh, 30_000);
     return () => clearInterval(id);
-  }, [user]);
+  }, [user, pathname]);
 
   useEffect(() => {
     if (!userMenuOpen) return;
@@ -143,6 +161,26 @@ export default function Navbar() {
 
           <div className="flex items-center gap-2 lg:gap-3">
             <LanguageSwitcher />
+
+            {isAuthenticated && (
+              <LNavLink
+                to="/alerts"
+                onClick={closeMenus}
+                aria-label={shownAlerts > 0 ? t("nav.alertsNew", { count: shownAlerts }) : t("alertsPage.title")}
+                className={({ isActive }) =>
+                  `relative flex h-11 w-11 shrink-0 items-center justify-center rounded-xl hover:bg-[var(--bg-surface)] ${
+                    isActive ? "text-[var(--accent)]" : "text-[var(--text-primary)]"
+                  }`
+                }
+              >
+                <ion-icon name="notifications-outline" style={{ fontSize: "22px" }} />
+                {shownAlerts > 0 && (
+                  <span className="absolute right-0.5 top-0.5 inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-red-600 px-1 text-[10px] font-bold text-white">
+                    {shownAlerts}
+                  </span>
+                )}
+              </LNavLink>
+            )}
 
             <div className="hidden items-center gap-3 lg:flex">
               {isAuthenticated ? (

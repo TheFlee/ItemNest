@@ -10,6 +10,7 @@ const az = {
   nav: {
     browse: "Elanlar",
     messages: "Mesajlar",
+    alertsNew: "Bildirişlər, {{count}} yeni",
     admin: "Admin",
     mainMenu: "Əsas menyu",
     home: "Ana səhifə",
@@ -372,6 +373,7 @@ const az = {
           "Adınız və e-poçt ünvanınız. E-poçt ünvanınızı başqaları görmür.",
           "Şifrəniz heç kimin oxuya bilmədiyi formada. Google ilə daxil olsanız, yalnız adınızı və e-poçt ünvanınızı alırıq.",
           "Yadda saxladığınız elanlar və göndərdiyiniz şikayətlər. Şikayəti kimin göndərdiyini administratorlar görür.",
+          "Blokladığınız istifadəçilər. Bu barədə onlara xəbər vermirik.",
         ],
       },
       {
@@ -392,7 +394,7 @@ const az = {
         title: "Məlumatların silinməsi",
         points: [
           "Elanınızı istənilən vaxt silə bilərsiniz. Şəkilləri və onunla bağlı bütün mesajlar da silinir.",
-          "Bütün hesabı silmək üçün hələ düymə yoxdur.",
+          "Bütün hesabınızı Hesab səhifəsində silə bilərsiniz. Elanlarınız, şəkilləriniz, yazışmalarınız, müraciətləriniz və şikayətləriniz dərhal silinir. Yazışmalar qarşı tərəfdə də silinir.",
         ],
       },
     ],
@@ -445,6 +447,20 @@ const az = {
       minLength: "Yeni şifrə ən azı 6 simvol olmalıdır.",
       mismatch: "Yeni şifrə və təsdiq eyni deyil.",
       success: "Şifrəniz uğurla yeniləndi.",
+    },
+    blocked: {
+      title: "Bloklanmış istifadəçilər",
+      description: "Onlar sizə yaza və tapdığınız əşyaların onların olduğunu bildirə bilməz.",
+    },
+    delete: {
+      title: "Hesabı sil",
+      description: "Elanlarınız, şəkilləriniz, yazışmalarınız, müraciətləriniz və şikayətləriniz də silinəcək. Bunu geri qaytarmaq olmur.",
+      open: "Hesabımı sil",
+      email: "E-poçtunuz",
+      emailHint: "Təsdiq üçün {{email}} yazın.",
+      confirm: "Həmişəlik sil",
+      cancel: "Ləğv et",
+      done: "Hesabınız silindi.",
     },
   },
   favoritesPage: {
@@ -658,7 +674,18 @@ const az = {
   chat: {
     startChat: "Mesaj yaz",
   },
+  alertsPage: {
+    title: "Bildirişlər",
+    empty: "Hələ bildiriş yoxdur. Kimsə sizin ola biləcək əşyanı paylaşanda burada xəbər verəcəyik.",
+    mayMatch: "“{{title}}” elanınıza uyğun gələ bilər",
+    new: "Yeni",
+  },
   chatPage: {
+    block: "Blokla",
+    unblock: "Blokdan çıxar",
+    blockConfirm: "{{name}} bloklansın? Bir-birinizə yaza bilməyəcəksiniz. Bu barədə ona xəbər verilmir.",
+    blockedByMe: "{{name}} sizin tərəfinizdən bloklanıb. Burada heç biriniz yaza bilməz.",
+    cannotWrite: "Bu istifadəçiyə yaza bilməzsiniz.",
     safety: "Əşyanı almamış pul göndərməyin. ItemNest heç vaxt ödəniş istəmir.",
     send: "Göndər",
     back: "Mesajlara qayıt",

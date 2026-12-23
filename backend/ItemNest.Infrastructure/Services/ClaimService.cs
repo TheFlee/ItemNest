@@ -29,6 +29,8 @@ public class ClaimService(ItemNestDbContext context, IChatService chatService) :
         if (post.Status != PostStatus.Open)
             throw new InvalidOperationException("This post is no longer open.");
 
+        await context.EnsureCanContactAsync(claimantId, post.UserId);
+
         // Without this limit, someone could keep guessing until the description fits.
         if (await context.ItemClaims.AnyAsync(x => x.ItemPostId == postId && x.ClaimantId == claimantId))
             throw new InvalidOperationException(AlreadyClaimed);

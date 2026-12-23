@@ -3,6 +3,7 @@ using Amazon.S3.Model;
 using ItemNest.Application.Configurations;
 using ItemNest.Application.Interfaces;
 using Microsoft.AspNetCore.Hosting;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 
 namespace ItemNest.Infrastructure.Services;
@@ -68,4 +69,23 @@ public class ImageStorage : IImageStorage
 
     private string GetLocalPath(string key) =>
         Path.Combine(_env.WebRootPath, key.TrimStart('/').Replace('/', Path.DirectorySeparatorChar));
+}
+
+public static class ImageStorageExtensions
+{
+    /// <summary>For images whose records are already gone, so a failure is only logged.</summary>
+    public static async Task DeleteAllAsync(this IImageStorage storage, IEnumerable<string> keys, ILogger logger)
+    {
+        foreach (var key in keys)
+        {
+            try
+            {
+                await storage.DeleteAsync(key);
+            }
+            catch (Exception exception)
+            {
+                logger.LogError(exception, "Could not delete stored image {Key}", key);
+            }
+        }
+    }
 }

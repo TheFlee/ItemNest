@@ -42,6 +42,26 @@ public class CurrentUserDto
     /// </summary>
     /// <example>3</example>
     public int ReturnedCount { get; set; }
+
+    /// <summary>
+    /// False for people who only sign in with Google.
+    /// </summary>
+    public bool HasPassword { get; set; }
+}
+
+public class DeleteAccountDto
+{
+    /// <summary>Required from everyone who has a password.</summary>
+    public string? CurrentPassword { get; set; }
+
+    /// <summary>Required from people without a password, to prevent accidents.</summary>
+    public string? Email { get; set; }
+}
+
+public class BlockedUserDto
+{
+    public Guid Id { get; set; }
+    public string FullName { get; set; } = string.Empty;
 }
 
 public class UpdateUserEmailDto

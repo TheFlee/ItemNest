@@ -404,6 +404,34 @@ namespace ItemNest.Infrastructure.Migrations
                     b.ToTable("ItemPosts");
                 });
 
+            modelBuilder.Entity("ItemNest.Domain.Entities.MatchAlert", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<bool>("IsRead")
+                        .HasColumnType("boolean");
+
+                    b.Property<Guid>("MatchId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("PostId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("MatchId");
+
+                    b.HasIndex("PostId", "MatchId")
+                        .IsUnique();
+
+                    b.ToTable("MatchAlerts");
+                });
+
             modelBuilder.Entity("ItemNest.Domain.Entities.Report", b =>
                 {
                     b.Property<Guid>("Id")
@@ -446,6 +474,24 @@ namespace ItemNest.Infrastructure.Migrations
                         .IsUnique();
 
                     b.ToTable("Reports");
+                });
+
+            modelBuilder.Entity("ItemNest.Domain.Entities.UserBlock", b =>
+                {
+                    b.Property<Guid>("BlockerId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("BlockedId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("BlockerId", "BlockedId");
+
+                    b.HasIndex("BlockedId");
+
+                    b.ToTable("UserBlocks");
                 });
 
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityRole<System.Guid>", b =>
@@ -697,6 +743,25 @@ namespace ItemNest.Infrastructure.Migrations
                     b.Navigation("User");
                 });
 
+            modelBuilder.Entity("ItemNest.Domain.Entities.MatchAlert", b =>
+                {
+                    b.HasOne("ItemNest.Domain.Entities.ItemPost", "Match")
+                        .WithMany()
+                        .HasForeignKey("MatchId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("ItemNest.Domain.Entities.ItemPost", "Post")
+                        .WithMany()
+                        .HasForeignKey("PostId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Match");
+
+                    b.Navigation("Post");
+                });
+
             modelBuilder.Entity("ItemNest.Domain.Entities.Report", b =>
                 {
                     b.HasOne("ItemNest.Domain.Entities.ItemPost", "ItemPost")
@@ -721,6 +786,25 @@ namespace ItemNest.Infrastructure.Migrations
                     b.Navigation("ReporterUser");
 
                     b.Navigation("ReviewedByUser");
+                });
+
+            modelBuilder.Entity("ItemNest.Domain.Entities.UserBlock", b =>
+                {
+                    b.HasOne("ItemNest.Domain.Entities.AppUser", "Blocked")
+                        .WithMany()
+                        .HasForeignKey("BlockedId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("ItemNest.Domain.Entities.AppUser", "Blocker")
+                        .WithMany()
+                        .HasForeignKey("BlockerId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Blocked");
+
+                    b.Navigation("Blocker");
                 });
 
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityRoleClaim<System.Guid>", b =>

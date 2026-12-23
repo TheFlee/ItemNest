@@ -1,4 +1,6 @@
 // backend/ItemNest.Api/Hubs/ChatHub.cs
+using ItemNest.Application.DTOs;
+using ItemNest.Application.Exceptions;
 using ItemNest.Application.Interfaces;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.SignalR;
@@ -39,7 +41,16 @@ public class ChatHub : Hub
         if (string.IsNullOrWhiteSpace(content) || content.Length > 2000)
             throw new HubException("Message content is invalid.");
 
-        var message = await _chatService.SaveMessageAsync(chatId, userId, content);
+        ChatMessageDto message;
+        try
+        {
+            message = await _chatService.SaveMessageAsync(chatId, userId, content);
+        }
+        catch (ForbiddenException exception)
+        {
+            throw new HubException(exception.Message);
+        }
+
         await Clients.Group(chatId.ToString()).SendAsync("ReceiveMessage", message);
     }
 
