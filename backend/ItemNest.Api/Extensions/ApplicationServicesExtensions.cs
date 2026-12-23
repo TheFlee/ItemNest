@@ -16,6 +16,9 @@ public static class ApplicationServicesExtensions
         services.AddScoped<IJwtTokenService, JwtTokenService>();
         services.AddSingleton<IGoogleTokenValidator, GoogleTokenValidator>();
         services.AddScoped<IAuthService, AuthService>();
+        services.AddMemoryCache();
+        services.AddSingleton<IEmailSender, EmailSender>();
+        services.AddScoped<IPasswordResetService, PasswordResetService>();
         services.AddScoped<ICategoryService, CategoryService>();
         services.AddScoped<IItemPostService, ItemPostService>();
         services.AddScoped<IImageStorage, ImageStorage>();
@@ -33,6 +36,7 @@ public static class ApplicationServicesExtensions
         services.AddValidatorsFromAssemblyContaining<RegisterDtoValidator>();
 
         services.Configure<AppSettings>(configuration.GetSection(AppSettings.SectionName));
+        services.Configure<EmailSettings>(configuration.GetSection(EmailSettings.SectionName));
         services.Configure<AdminSeedSettings>(configuration.GetSection(AdminSeedSettings.SectionName));
         services.Configure<GoogleAuthSettings>(configuration.GetSection(GoogleAuthSettings.SectionName));
         services.Configure<AwsSettings>(configuration.GetSection(AwsSettings.SectionName));

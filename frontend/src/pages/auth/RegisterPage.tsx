@@ -3,11 +3,10 @@ import { useTranslation } from "react-i18next";
 import GoogleLoginButton from "../../components/auth/GoogleLoginButton";
 import { useAuth } from "../../context/AuthContext";
 import { getApiErrorMessage } from "../../utils/error";
+import { MIN_PASSWORD_LENGTH } from "../../utils/password";
 import { useLangNavigate } from "../../hooks/useLangPath";
 import { useReturnPath } from "../../hooks/useReturnPath";
 import { LLink } from "../../components/common/LLink";
-
-const MIN_PASSWORD_LENGTH = 6;
 
 export default function RegisterPage() {
   const { t } = useTranslation();

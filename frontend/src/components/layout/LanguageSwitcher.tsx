@@ -19,7 +19,7 @@ export default function LanguageSwitcher() {
     const newPathname = location.pathname.startsWith(`/${currentLang}`)
       ? `/${language}${location.pathname.slice(currentLang.length + 1)}`
       : `/${language}`;
-    navigate(newPathname + location.search, { replace: true, state: location.state });
+    navigate(newPathname + location.search + location.hash, { replace: true, state: location.state });
   }
 
   return (

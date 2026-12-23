@@ -28,6 +28,10 @@ public static class DatabaseExtensions
         .AddEntityFrameworkStores<ItemNestDbContext>()
         .AddDefaultTokenProviders();
 
+        // The password reset email tells people about this limit.
+        services.Configure<DataProtectionTokenProviderOptions>(options =>
+            options.TokenLifespan = TimeSpan.FromHours(1));
+
         services.AddScoped<ICategoryRepository, CategoryRepository>();
         services.AddScoped<IFavoriteRepository, FavoriteRepository>();
         services.AddScoped<IItemPostRepository, ItemPostRepository>();

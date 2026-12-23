@@ -12,10 +12,12 @@ namespace ItemNest.Api.Controllers;
 public class AuthController : ControllerBase
 {
     private readonly IAuthService _authService;
+    private readonly IPasswordResetService _passwordResetService;
 
-    public AuthController(IAuthService authService)
+    public AuthController(IAuthService authService, IPasswordResetService passwordResetService)
     {
         _authService = authService;
+        _passwordResetService = passwordResetService;
     }
 
     [HttpPost("register")]
@@ -37,5 +39,26 @@ public class AuthController : ControllerBase
     {
         var response = await _authService.GoogleLoginAsync(dto);
         return Ok(response);
+    }
+
+    [HttpGet("password-reset")]
+    [DisableRateLimiting]
+    public ActionResult<PasswordResetStatusDto> GetPasswordResetStatus()
+    {
+        return Ok(new PasswordResetStatusDto { IsAvailable = _passwordResetService.IsAvailable });
+    }
+
+    [HttpPost("forgot-password")]
+    public async Task<IActionResult> ForgotPassword(ForgotPasswordDto dto)
+    {
+        await _passwordResetService.SendLinkAsync(dto);
+        return NoContent();
+    }
+
+    [HttpPost("reset-password")]
+    public async Task<IActionResult> ResetPassword(ResetPasswordDto dto)
+    {
+        await _passwordResetService.ResetAsync(dto);
+        return NoContent();
     }
 }
