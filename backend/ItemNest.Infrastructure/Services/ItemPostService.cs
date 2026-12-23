@@ -490,15 +490,16 @@ public class ItemPostService : IItemPostService
             .ToArray());
     }
 
+    internal static string CreateSlug(string title) => $"{SlugifyText(title)}-{GenerateRandomSuffix()}";
+
     private async Task<string> GenerateUniqueSlugAsync(string title)
     {
-        var baseSlug = SlugifyText(title);
         for (var attempt = 0; attempt < 10; attempt++)
         {
-            var slug = $"{baseSlug}-{GenerateRandomSuffix()}";
+            var slug = CreateSlug(title);
             if (!await _context.ItemPosts.AnyAsync(x => x.Slug == slug))
                 return slug;
         }
-        return $"{baseSlug}-{DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()}";
+        return $"{SlugifyText(title)}-{DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()}";
     }
 }

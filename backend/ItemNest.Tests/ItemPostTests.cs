@@ -40,6 +40,33 @@ public class ItemPostTests(ApiFactory factory)
     }
 
     [Fact]
+    public async Task Create_AcceptsEventDateWithLocalOffset()
+    {
+        var (client, _) = await factory.SignUpAsync();
+        var eventDate = new DateTimeOffset(2026, 3, 10, 16, 0, 0, TimeSpan.FromHours(4));
+
+        var post = await client.CreatePostAsync(eventDate: eventDate);
+
+        Assert.Equal(eventDate, post.EventDate);
+    }
+
+    [Fact]
+    public async Task GetMatches_FindsOppositePostNearby()
+    {
+        var (loser, _) = await factory.SignUpAsync();
+        var (finder, _) = await factory.SignUpAsync();
+        var place = Guid.NewGuid().ToString("N");
+        var lost = await loser.CreatePostAsync(location: place);
+        var found = await finder.CreatePostAsync(location: place, type: PostType.Found);
+
+        var matches = await (await loser.GetAsync($"/api/itemposts/{lost.Id}/matches"))
+            .ReadAsync<List<MatchedItemPostDto>>();
+
+        Assert.Equal(found.Id, matches[0].Id);
+        Assert.Equal(100, matches[0].MatchScore);
+    }
+
+    [Fact]
     public async Task GetMyPosts_ReturnsOnlyCallersPosts()
     {
         var (owner, _) = await factory.SignUpAsync();
