@@ -86,7 +86,18 @@ if (!app.Environment.IsProduction())
 }
 
 app.UseCors("FrontendCorsPolicy");
-app.UseStaticFiles();
+// Without this, browsers may keep showing the previous version for days after a deploy.
+var staticFiles = new StaticFileOptions
+{
+    OnPrepareResponse = context =>
+    {
+        if (context.File.Name.EndsWith(".html"))
+        {
+            context.Context.Response.Headers.CacheControl = "no-cache";
+        }
+    }
+};
+app.UseStaticFiles(staticFiles);
 
 app.UseRateLimiter();
 app.UseAuthentication();
@@ -94,6 +105,6 @@ app.UseAuthorization();
 
 app.MapControllers();
 app.MapHub<ChatHub>("/hubs/chat");
-app.MapFallbackToFile("index.html");
+app.MapFallbackToFile("index.html", staticFiles);
 
 app.Run();
