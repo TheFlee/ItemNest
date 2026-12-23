@@ -92,7 +92,7 @@ export default function AdminCategoriesPage() {
       <PageHeader title={t("adminPages.categories.title")} description={t("adminPages.categories.description")} />
 
       {/* Table */}
-      <section className="rounded-2xl border border-[var(--border)] bg-[var(--bg-card)] shadow-sm overflow-hidden">
+      <section className="rounded-2xl border border-[var(--border)] bg-[var(--bg-card)] overflow-hidden">
         <PageState
           isLoading={isLoading}
           errorMessage={errorMessage}
@@ -105,13 +105,13 @@ export default function AdminCategoriesPage() {
             <table className="w-full text-sm">
               <thead>
                 <tr className="border-b border-[var(--border)] bg-[var(--bg-surface)]">
-                  <th className="px-5 py-3 text-left text-xs font-semibold uppercase tracking-[0.14em] text-[var(--text-secondary)]">
+                  <th className="px-5 py-3 text-left text-sm font-medium text-[var(--text-secondary)]">
                     {t("adminPages.categories.tableId")}
                   </th>
-                  <th className="px-5 py-3 text-left text-xs font-semibold uppercase tracking-[0.14em] text-[var(--text-secondary)]">
+                  <th className="px-5 py-3 text-left text-sm font-medium text-[var(--text-secondary)]">
                     {t("adminPages.categories.tableName")}
                   </th>
-                  <th className="px-5 py-3 text-right text-xs font-semibold uppercase tracking-[0.14em] text-[var(--text-secondary)]">
+                  <th className="px-5 py-3 text-right text-sm font-medium text-[var(--text-secondary)]">
                     {t("adminPages.categories.tableActions")}
                   </th>
                 </tr>

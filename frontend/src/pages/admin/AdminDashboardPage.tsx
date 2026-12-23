@@ -118,7 +118,7 @@ export default function AdminDashboardPage() {
       </section>
 
       <section>
-        <div className="rounded-2xl border border-[var(--border)] bg-[var(--bg-card)] p-6 shadow-sm">
+        <div className="rounded-2xl border border-[var(--border)] bg-[var(--bg-card)] p-6">
           <h2 className="text-xl font-semibold tracking-tight text-[var(--text-primary)]">
             {t("adminPages.dashboard.moderationSummary")}
           </h2>

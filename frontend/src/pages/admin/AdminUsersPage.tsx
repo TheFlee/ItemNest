@@ -6,12 +6,14 @@ import {
   updateAdminUserRole,
 } from "../../api/userApi";
 import FormInput from "../../components/forms/FormInput";
+import Stats from "../../components/admin/Stats";
+import { LIST, ROW_BUTTON, ROW_BUTTON_DANGER } from "../../components/admin/rowStyles";
 import PageHeader from "../../components/common/PageHeader";
 import PageState from "../../components/common/PageState";
 import type { AdminUserItem } from "../../types/user";
 import { getApiErrorMessage } from "../../utils/error";
 import { matchesSearch } from "../../utils/search";
-import { formatDateTime } from "../../utils/format";
+import { formatDate } from "../../utils/format";
 import { useAuth } from "../../context/AuthContext";
 import { useToast } from "../../context/ToastContext";
 
@@ -145,208 +147,84 @@ export default function AdminUsersPage() {
       <PageHeader title={t("adminPages.users.title")} />
 
       <section>
-        <div className="grid grid-cols-2 gap-4 md:grid-cols-5">
-          <div className="rounded-2xl border border-[var(--border)] bg-[var(--bg-card)] p-5">
-            <p className="text-sm font-medium text-[var(--text-secondary)]">{t("adminPages.users.totalUsers")}</p>
-            <p className="mt-2 text-3xl font-semibold tracking-tight text-[var(--text-primary)]">
-              {metrics.total}
-            </p>
-          </div>
-
-          <div className="rounded-2xl border border-[var(--border)] bg-[var(--bg-card)] p-5">
-            <p className="text-sm font-medium text-[var(--text-secondary)]">{t("adminPages.users.admins")}</p>
-            <p className="mt-2 text-3xl font-semibold tracking-tight text-[var(--text-primary)]">
-              {metrics.admins}
-            </p>
-          </div>
-
-          <div className="rounded-2xl border border-[var(--border)] bg-[var(--bg-card)] p-5">
-            <p className="text-sm font-medium text-[var(--text-secondary)]">{t("adminPages.users.standardUsers")}</p>
-            <p className="mt-2 text-3xl font-semibold tracking-tight text-[var(--text-primary)]">
-              {metrics.standardUsers}
-            </p>
-          </div>
-
-          <div className="rounded-2xl border border-[var(--border)] bg-[var(--bg-card)] p-5">
-            <p className="text-sm font-medium text-[var(--text-secondary)]">{t("adminPages.users.blockedUsers")}</p>
-            <p className="mt-2 text-3xl font-semibold tracking-tight text-[var(--text-primary)]">
-              {metrics.blocked}
-            </p>
-          </div>
-
-          <div className="rounded-2xl border border-[var(--border)] bg-[var(--bg-card)] p-5">
-            <p className="text-sm font-medium text-[var(--text-secondary)]">{t("adminPages.users.yourAdminAccess")}</p>
-            <p className="mt-2 text-3xl font-semibold tracking-tight text-[var(--text-primary)]">
-              {metrics.currentAccountIsAdmin ? t("common.yes") : t("common.no")}
-            </p>
-          </div>
-        </div>
+        <Stats
+          items={[
+            { label: t("adminPages.users.totalUsers"), value: metrics.total },
+            { label: t("adminPages.users.admins"), value: metrics.admins },
+            { label: t("adminPages.users.standardUsers"), value: metrics.standardUsers },
+            { label: t("adminPages.users.blockedUsers"), value: metrics.blocked },
+          ]}
+        />
       </section>
 
-      <section className="rounded-2xl border border-[var(--border)] bg-[var(--bg-card)] p-5 shadow-sm">
-        <div className="flex flex-col gap-3 lg:flex-row lg:items-end lg:justify-between">
-          <div>
-            <h2 className="text-xl font-semibold tracking-tight text-[var(--text-primary)]">
-              {t("adminPages.users.registeredAccounts")}
-            </h2>
-          </div>
+      <div className="max-w-md">
+        <FormInput
+          label={t("adminPages.users.searchLabel")}
+          value={searchTerm}
+          onChange={setSearchTerm}
+          placeholder={t("adminPages.users.searchPlaceholder")}
+        />
+      </div>
 
-          <div className="w-full max-w-md">
-            <FormInput
-              label={t("adminPages.users.searchLabel")}
-              value={searchTerm}
-              onChange={setSearchTerm}
-              placeholder={t("adminPages.users.searchPlaceholder")}
-            />
-          </div>
-        </div>
-      </section>
-
-      <section className="grid gap-4">
-        {filteredUsers.length === 0 ? (
-          <PageState
-            isLoading={false}
-            errorMessage=""
-            isEmpty
-            emptyMessage={t("adminPages.users.noMatch")}
-          />
-        ) : (
-          filteredUsers.map((user) => {
-            const primaryRole = user.roles[0] ?? "User";
+      {filteredUsers.length === 0 ? (
+        <PageState isEmpty emptyMessage={t("adminPages.users.noMatch")} />
+      ) : (
+        <ul className={LIST}>
+          {filteredUsers.map((user) => {
             const isSelf = currentUser?.id === user.id;
             const isAdmin = user.roles.includes("Admin");
             const isProcessing = processingId === user.id;
-            const disableSetUser = isProcessing || (isSelf && primaryRole === "Admin");
-            const disableBlock = isProcessing || isSelf;
 
             return (
-              <article
-                key={user.id}
-                className="rounded-2xl border border-[var(--border)] bg-[var(--bg-card)] p-6 shadow-sm"
-              >
-                <div className="flex flex-col gap-4 xl:flex-row xl:items-start xl:justify-between">
-                  <div>
-                    <div className="flex flex-wrap items-center gap-2">
-                      <h2 className="text-2xl font-semibold tracking-tight text-[var(--text-primary)]">
-                        {user.fullName}
-                      </h2>
-
-                      {isSelf && (
-                        <span className="rounded-full bg-blue-100 px-3 py-1 text-sm font-medium text-blue-700">
-                          {t("adminPages.users.yourAccount")}
-                        </span>
-                      )}
-
-                      {user.isBlocked && (
-                        <span className="rounded-full bg-red-100 px-3 py-1 text-sm font-medium text-red-700">
-                          {t("adminPages.users.blockedBadge")}
-                        </span>
-                      )}
-                    </div>
-
-                  </div>
-
-                  <span
-                    className={`inline-flex rounded-full px-3 py-1 text-sm font-medium ${
-                      isAdmin
-                        ? "bg-purple-100 text-purple-700"
-                        : "bg-[var(--bg-surface)] text-[var(--text-primary)]"
-                    }`}
-                  >
-                    {primaryRole}
-                  </span>
+              <li key={user.id} className="flex flex-col gap-3 p-4 sm:p-5 lg:flex-row lg:items-center lg:justify-between lg:gap-8">
+                <div className="min-w-0">
+                  <h2 className="flex flex-wrap items-baseline gap-x-3 font-semibold text-[var(--text-primary)]">
+                    {user.fullName}
+                    {isAdmin && (
+                      <span className="text-sm font-medium text-[var(--accent)]">{t("adminPages.users.adminBadge")}</span>
+                    )}
+                    {isSelf && (
+                      <span className="text-sm font-normal text-[var(--text-secondary)]">
+                        {t("adminPages.users.yourAccount")}
+                      </span>
+                    )}
+                    {user.isBlocked && (
+                      <span className="text-sm font-medium text-red-700">{t("adminPages.users.blockedBadge")}</span>
+                    )}
+                  </h2>
+                  <p className="mt-0.5 flex flex-wrap gap-x-4 text-sm text-[var(--text-secondary)]">
+                    <span className="break-all">{user.email}</span>
+                    {/* The first admin is created without a join date. */}
+                    {new Date(user.createdAt).getFullYear() > 2000 && <span>{formatDate(user.createdAt)}</span>}
+                  </p>
                 </div>
 
-                <div className="mt-5 grid gap-3 rounded-2xl border border-[var(--border)] bg-[var(--bg-surface)] p-4 text-sm md:grid-cols-2 xl:grid-cols-4">
-                  <div>
-                    <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[var(--text-secondary)]">
-                      {t("adminPages.users.email")}
-                    </p>
-                    <p className="mt-1 font-medium text-[var(--text-primary)]">{user.email}</p>
-                  </div>
-
-                  <div>
-                    <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[var(--text-secondary)]">
-                      {t("adminPages.users.currentRole")}
-                    </p>
-                    <p className="mt-1 font-medium text-[var(--text-primary)]">{primaryRole}</p>
-                  </div>
-
-                  <div>
-                    <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[var(--text-secondary)]">
-                      {t("adminPages.users.createdAt")}
-                    </p>
-                    <p className="mt-1 font-medium text-[var(--text-primary)]">
-                      {formatDateTime(user.createdAt)}
-                    </p>
-                  </div>
-
-                  <div>
-                    <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[var(--text-secondary)]">
-                      {t("adminPages.users.accessStatus")}
-                    </p>
-                    <p className="mt-1 font-medium text-[var(--text-primary)]">
-                      {user.isBlocked ? t("adminPages.users.blockedStatus") : t("adminPages.users.active")}
-                    </p>
-                  </div>
-                </div>
-
-                {isSelf && primaryRole === "Admin" && (
-                  <p className="mt-3 ml-1 text-sm text-blue-700">
-                    {t("adminPages.users.yourAdminNote")}
-                  </p>
-                )}
-
-                {isSelf && (
-                  <p className="mt-2 ml-1 text-sm text-blue-700">
-                    {t("adminPages.users.yourBlockNote")}
-                  </p>
-                )}
-
-                <div className="mt-6 flex flex-wrap gap-3">
-                  <button
-                    type="button"
-                    onClick={() => void handleRoleChange(user.id, "User")}
-                    disabled={disableSetUser}
-                    className="inline-flex items-center justify-center rounded-xl border border-[var(--border)] bg-[var(--bg-card)] px-4 py-2.5 text-sm font-semibold text-[var(--text-primary)] hover:bg-[var(--bg-surface)] disabled:cursor-not-allowed disabled:opacity-60"
-                  >
-                    {isProcessing ? t("adminPages.users.processing") : t("adminPages.users.setAsUser")}
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => void handleRoleChange(user.id, "Admin")}
-                    disabled={isProcessing}
-                    className="inline-flex items-center justify-center rounded-xl bg-[var(--accent)] px-4 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-[var(--accent-hover)] disabled:cursor-not-allowed disabled:opacity-60"
-                  >
-                    {isProcessing ? t("adminPages.users.processing") : t("adminPages.users.setAsAdmin")}
-                  </button>
-
-                  {user.isBlocked ? (
+                {/* Admins cannot lower or block their own account. */}
+                {!isSelf && (
+                  <div className="flex shrink-0 flex-wrap gap-2">
                     <button
                       type="button"
-                      onClick={() => void handleBlockStatusChange(user.id, false)}
-                      disabled={disableBlock}
-                      className="inline-flex items-center justify-center rounded-xl border border-emerald-200 bg-[var(--bg-card)] px-4 py-2.5 text-sm font-semibold text-emerald-700 hover:bg-emerald-50 disabled:cursor-not-allowed disabled:opacity-60"
+                      onClick={() => void handleRoleChange(user.id, isAdmin ? "User" : "Admin")}
+                      disabled={isProcessing}
+                      className={ROW_BUTTON}
                     >
-                      {isProcessing ? t("adminPages.users.processing") : t("adminPages.users.unblockUser")}
+                      {t(isAdmin ? "adminPages.users.setAsUser" : "adminPages.users.setAsAdmin")}
                     </button>
-                  ) : (
                     <button
                       type="button"
-                      onClick={() => void handleBlockStatusChange(user.id, true)}
-                      disabled={disableBlock}
-                      className="inline-flex items-center justify-center rounded-xl border border-red-200 bg-[var(--bg-card)] px-4 py-2.5 text-sm font-semibold text-red-700 hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-60"
+                      onClick={() => void handleBlockStatusChange(user.id, !user.isBlocked)}
+                      disabled={isProcessing}
+                      className={user.isBlocked ? ROW_BUTTON : ROW_BUTTON_DANGER}
                     >
-                      {isProcessing ? t("adminPages.users.processing") : t("adminPages.users.blockUser")}
+                      {t(user.isBlocked ? "adminPages.users.unblockUser" : "adminPages.users.blockUser")}
                     </button>
-                  )}
-                </div>
-              </article>
+                  </div>
+                )}
+              </li>
             );
-          })
-        )}
-      </section>
+          })}
+        </ul>
+      )}
     </div>
   );
 }

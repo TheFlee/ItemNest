@@ -8,8 +8,9 @@ import { getOrCreateChat } from "../../api/chatApi";
 import { addFavorite, removeFavorite } from "../../api/favoriteApi";
 import { deletePost, getPostBySlug, getPostMatches, updatePost } from "../../api/itemPostApi";
 import { createReport } from "../../api/reportApi";
-import { getCategoryLabel } from "../../utils/category";
+import { getCategoryIcon, getCategoryLabel } from "../../utils/category";
 import PageState from "../../components/common/PageState";
+import FormSelect from "../../components/forms/FormSelect";
 import FormTextarea from "../../components/forms/FormTextarea";
 import PostImageGallery from "../../components/posts/PostImageGallery";
 import PostImageManager from "../../components/posts/PostImageManager";
@@ -17,16 +18,15 @@ import { useAuth } from "../../context/AuthContext";
 import type { ItemPost, MatchedItemPost, UpdatePostRequest } from "../../types/post";
 import { buildFileUrl } from "../../utils/api";
 import { getApiErrorMessage } from "../../utils/error";
-import { formatDate, formatDateTime } from "../../utils/format";
+import { formatDate, formatRelativeTime } from "../../utils/format";
 import { getReportReasonOptions } from "../../utils/options";
-import { getItemColorLabel, getPostStatusLabel, getPostTypeLabel } from "../../utils/post";
-
-const itemColorMap: Record<number, string> = {
-  0: "#94a3b8", 1: "#1a1814", 2: "#f0ede8", 3: "#94a3b8",
-  4: "#3b82f6", 5: "#ef4444", 6: "#22c55e", 7: "#eab308",
-  8: "#92400e", 9: "#ec4899", 10: "#a855f7", 11: "#f97316",
-  12: "#c8c8c8", 13: "#ca8a04",
-};
+import {
+  getItemColorLabel,
+  getItemColorSwatch,
+  getPostStatusLabel,
+  getPostTypeColor,
+  getPostTypeLabel,
+} from "../../utils/post";
 
 interface LocationState {
   warningMessage?: string;
@@ -72,14 +72,14 @@ export default function PostDetailsPage() {
 
   useEffect(() => {
     async function loadMatches() {
-      if (!post?.id || !isAuthenticated) { setMatches([]); return; }
+      if (!post?.id || !post.isOwner) { setMatches([]); return; }
       setIsMatchesLoading(true);
       try { setMatches(await getPostMatches(post.id)); }
       catch { setMatches([]); }
       finally { setIsMatchesLoading(false); }
     }
     void loadMatches();
-  }, [post?.id, isAuthenticated]);
+  }, [post?.id, post?.isOwner]);
 
   function handleImagesChanged(updatedImages: ItemPost["images"]) {
     setPost((prev) => prev ? { ...prev, images: updatedImages, primaryImageUrl: updatedImages[0]?.imageUrl ?? "" } : prev);
@@ -152,12 +152,7 @@ export default function PostDetailsPage() {
     } catch (error: any) { setErrorMessage(getApiErrorMessage(error)); setIsDeletingPost(false); }
   }
 
-  const reportReasonLabel = useMemo(
-    () => reportReasonOptions.find((o) => o.value === reportReason)?.label ?? t("common.unknown"),
-    [reportReason, reportReasonOptions, t]
-  );
-
-  if (isLoading || errorMessage || !post) {
+  if (isLoading || !post) {
     return (
       <PageState
         isLoading={isLoading}
@@ -169,19 +164,45 @@ export default function PostDetailsPage() {
   }
 
   const isLost = post.type === 0;
-  const typeColor = isLost ? "var(--accent)" : "var(--success)";
-  const statusDot = post.status === 0 ? "#4ade80" : post.status === 1 ? "#60a5fa" : "#94a3b8";
-  const canMarkReturned = post.isOwner && post.status !== 1;
-  const canClosePost = post.isOwner && post.status !== 2;
+  const hasPhotos = post.images.length > 0;
+  const swatch = getItemColorSwatch(post.color);
   const isOwnerBusy = statusSubmittingTo !== null || isDeletingPost;
-
-  const btnBase = "inline-flex items-center justify-center gap-1.5 rounded-lg px-3.5 py-2 text-sm font-semibold transition-all active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-60";
-
   const ogImage = post.primaryImageUrl ? buildFileUrl(post.primaryImageUrl) : undefined;
   const metaDescription = post.description.slice(0, 160);
+  const notice = successMessage || routeState.successMessage;
+
+  const primaryButton =
+    "flex w-full items-center justify-center gap-2 rounded-xl bg-[var(--accent)] px-5 py-3 text-base font-semibold text-white hover:bg-[var(--accent-hover)] active:translate-y-px disabled:cursor-not-allowed disabled:opacity-60";
+  const secondaryButton =
+    "flex w-full items-center justify-center gap-2 rounded-xl border border-[var(--border)] bg-[var(--bg-card)] px-5 py-3 text-base font-semibold text-[var(--text-primary)] hover:bg-[var(--bg-surface)] active:translate-y-px disabled:cursor-not-allowed disabled:opacity-60";
+  const textButton =
+    "text-sm font-medium text-[var(--text-secondary)] underline-offset-4 hover:text-[var(--text-primary)] hover:underline disabled:opacity-60";
+
+  const facts = [
+    { label: t("postDetails.fields.location"), value: post.location },
+    {
+      label: t(isLost ? "postDetails.fields.dateLost" : "postDetails.fields.dateFound"),
+      value: formatDate(post.eventDate),
+    },
+    { label: t("postDetails.fields.category"), value: getCategoryLabel(post.categoryName) },
+    {
+      label: t("postDetails.fields.color"),
+      value: (
+        <span className="inline-flex items-center gap-2">
+          {swatch && (
+            <span
+              className="h-3.5 w-3.5 rounded-full border border-black/15"
+              style={{ backgroundColor: swatch }}
+            />
+          )}
+          {getItemColorLabel(post.color)}
+        </span>
+      ),
+    },
+  ];
 
   return (
-    <div className="space-y-6">
+    <div className="pb-6">
       <title>{`${post.title} | ItemNest`}</title>
       <meta name="description" content={metaDescription} />
       <meta property="og:title" content={`${post.title} | ItemNest`} />
@@ -190,406 +211,247 @@ export default function PostDetailsPage() {
       {ogImage && <meta property="og:image" content={ogImage} />}
       <link rel="canonical" href={window.location.href} />
 
-      {/* Back link */}
       <LLink
         to="/"
         className="inline-flex items-center gap-1.5 text-sm font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
       >
-        <ion-icon name="arrow-back-outline" style={{ fontSize: "14px" }} />
+        <ion-icon name="arrow-back-outline" style={{ fontSize: "16px" }} />
         {t("postDetails.backToPosts")}
       </LLink>
 
-      {/* Banners */}
       {routeState.warningMessage && (
-        <div className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
+        <p className="mt-4 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
           {routeState.warningMessage}
-        </div>
+        </p>
       )}
-      {(routeState.successMessage || successMessage) && (
-        <div className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800">
-          {routeState.successMessage || successMessage}
-        </div>
+      {notice && (
+        <p role="status" className="mt-4 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-900">
+          {notice}
+        </p>
       )}
       {errorMessage && (
-        <div className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+        <p role="alert" className="mt-4 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">
           {errorMessage}
-        </div>
+        </p>
       )}
 
-      {/* ── Hero card ──────────────────────────────────────── */}
-      <div className="overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--bg-card)]">
-        <div className={post.images.length > 0 ? "grid lg:grid-cols-[1.15fr_1fr]" : ""}>
+      <div
+        className={`mt-5 grid grid-cols-1 gap-8 ${
+          hasPhotos ? "lg:grid-cols-[minmax(0,1fr)_24rem] lg:grid-rows-[auto_1fr] lg:gap-x-14" : "mx-auto max-w-2xl"
+        }`}
+      >
+        {hasPhotos && <PostImageGallery title={post.title} images={post.images} />}
 
-          {/* Left — gallery, fills column edge-to-edge */}
-          {post.images.length > 0 && (
-            <div className="border-b border-[var(--border)] lg:border-b-0 lg:border-r lg:border-[var(--border)]">
-              <PostImageGallery title={post.title} images={post.images} />
-            </div>
-          )}
-
-          {/* Right — details panel */}
-          <div className="flex flex-col gap-5 p-6 sm:p-8">
-
-            {/* Type stamp + status */}
-            <div className="flex items-center gap-3 flex-wrap">
-              <span
-                className="px-3 py-1 text-[11px] font-bold uppercase tracking-widest text-white"
-                style={{ background: typeColor }}
-              >
+        <div className={hasPhotos ? "lg:col-start-2 lg:row-span-2 lg:row-start-1" : ""}>
+          <div className={hasPhotos ? "lg:sticky lg:top-6" : ""}>
+            <p className="flex items-center gap-3 text-base">
+              <span className="font-semibold" style={{ color: getPostTypeColor(post.type) }}>
                 {getPostTypeLabel(post.type)}
               </span>
+              <span className="text-[var(--text-secondary)]">{getPostStatusLabel(post.status)}</span>
+            </p>
 
-              <div className="flex items-center gap-1.5">
-                <span className="h-1.5 w-1.5 rounded-full" style={{ backgroundColor: statusDot }} />
-                <span className="text-[11px] font-semibold uppercase tracking-widest text-[var(--text-secondary)]">
-                  {getPostStatusLabel(post.status)}
-                </span>
-              </div>
-
-              {post.isOwner && (
-                <span
-                  className="ml-auto text-[11px] font-bold uppercase tracking-widest"
-                  style={{ color: typeColor }}
-                >
-                  {t("postDetails.badges.myPost")}
-                </span>
-              )}
-              {post.isFavorited && !post.isOwner && (
-                <span className="ml-auto text-[11px] font-bold uppercase tracking-widest text-amber-600">
-                  ♥ {t("postDetails.badges.favorited")}
-                </span>
-              )}
-            </div>
-
-            {/* Title */}
             <h1
-              className="text-2xl font-bold leading-snug tracking-tight text-[var(--text-primary)] sm:text-3xl"
+              className="mt-2 text-[1.75rem] font-bold leading-tight text-balance text-[var(--text-primary)] sm:text-[2rem]"
               style={{ fontFamily: "var(--font-display)" }}
             >
               {post.title}
             </h1>
 
-            {/* Description */}
-            <p className="text-sm leading-7 text-[var(--text-secondary)] sm:text-[15px]">
-              {post.description}
-            </p>
-
-            <div className="border-t border-[var(--border)]" />
-
-            {/* Fact stamp grid */}
-            <div className="grid grid-cols-2 gap-x-6 gap-y-4">
-              <div>
-                <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-[var(--text-secondary)]">
-                  {t("postDetails.fields.location")}
-                </p>
-                <p className="mt-1 text-sm font-medium text-[var(--text-primary)] leading-snug">{post.location}</p>
-              </div>
-
-              <div>
-                <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-[var(--text-secondary)]">
-                  {t("postDetails.fields.eventDate")}
-                </p>
-                <p className="mt-1 text-sm font-medium text-[var(--text-primary)]">{formatDate(post.eventDate)}</p>
-              </div>
-
-              <div>
-                <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-[var(--text-secondary)]">
-                  {t("postDetails.fields.category")}
-                </p>
-                <p className="mt-1 text-sm font-medium text-[var(--text-primary)]">{getCategoryLabel(post.categoryName)}</p>
-              </div>
-
-              <div>
-                <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-[var(--text-secondary)]">
-                  {t("postDetails.fields.color")}
-                </p>
-                <div className="mt-1 flex items-center gap-1.5">
-                  <span
-                    className="h-3 w-3 flex-shrink-0 rounded-full border border-[var(--border)] shadow-sm"
-                    style={{ backgroundColor: itemColorMap[post.color] ?? "#94a3b8" }}
-                  />
-                  <span className="text-sm font-medium text-[var(--text-primary)]">
-                    {getItemColorLabel(post.color)}
-                  </span>
+            <dl className="mt-6 space-y-3 text-[0.9375rem]">
+              {facts.map((fact) => (
+                <div key={fact.label} className="grid grid-cols-[8.5rem_1fr] gap-4">
+                  <dt className="text-[var(--text-secondary)]">{fact.label}</dt>
+                  <dd className="font-medium text-[var(--text-primary)]">{fact.value}</dd>
                 </div>
-              </div>
+              ))}
+            </dl>
 
-              <div>
-                <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-[var(--text-secondary)]">
-                  {t("postDetails.fields.postedBy")}
-                </p>
-                <p className="mt-1 text-sm font-medium text-[var(--text-primary)]">{post.userFullName}</p>
-              </div>
-
-              <div>
-                <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-[var(--text-secondary)]">
-                  {t("postDetails.fields.createdAt")}
-                </p>
-                <p className="mt-1 text-sm font-medium text-[var(--text-primary)]">{formatDateTime(post.createdAt)}</p>
-              </div>
-
-              {post.updatedAt && (
-                <div className="col-span-2">
-                  <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-[var(--text-secondary)]">
-                    {t("postDetails.fields.updatedAt")}
+            <div className="mt-7 border-t border-[var(--border)] pt-6">
+              <div className="flex items-center gap-3">
+                <span
+                  aria-hidden="true"
+                  className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[var(--bg-surface)] text-base font-semibold text-[var(--text-primary)]"
+                >
+                  {post.userFullName.charAt(0)}
+                </span>
+                <div className="min-w-0">
+                  <p className="truncate font-semibold text-[var(--text-primary)]">
+                    {post.isOwner ? t("postDetails.badges.myPost") : post.userFullName}
                   </p>
-                  <p className="mt-1 text-sm font-medium text-[var(--text-primary)]">{formatDateTime(post.updatedAt)}</p>
+                  <p className="text-sm text-[var(--text-secondary)]">
+                    {t("postDetails.posted", { time: formatRelativeTime(post.createdAt) })}
+                  </p>
                 </div>
-              )}
-            </div>
+              </div>
 
-            <div className="border-t border-[var(--border)]" />
-
-            {/* Actions */}
-            <div className="mt-auto">
-
-              {/* Owner actions */}
               {post.isOwner && (
-                <div className="flex flex-wrap gap-2">
-                  <LLink
-                    to={`/posts/${post.slug}/edit`}
-                    className={`${btnBase} border border-[var(--border)] bg-[var(--bg-card)] text-[var(--text-primary)] hover:bg-[var(--bg-surface)]`}
-                  >
-                    <ion-icon name="create-outline" style={{ fontSize: "14px" }} />
-                    {t("postDetails.actions.editPost")}
-                  </LLink>
-
-                  {canMarkReturned && (
+                <div className="mt-5 space-y-3">
+                  {post.status !== 1 && (
                     <button
                       type="button"
                       onClick={() => void handleUpdateStatus(1)}
                       disabled={isOwnerBusy}
-                      className={`${btnBase} bg-emerald-600 text-white hover:bg-emerald-700`}
+                      className={primaryButton}
                     >
-                      <ion-icon name="checkmark-circle-outline" style={{ fontSize: "14px" }} />
                       {statusSubmittingTo === 1 ? t("common.saving") : t("postDetails.actions.markAsReturned")}
                     </button>
                   )}
-
-                  {canClosePost && (
+                  <LLink to={`/posts/${post.slug}/edit`} className={secondaryButton}>
+                    {t("postDetails.actions.editPost")}
+                  </LLink>
+                  <div className="flex justify-center gap-6 pt-1">
+                    {post.status !== 2 && (
+                      <button
+                        type="button"
+                        onClick={() => void handleUpdateStatus(2)}
+                        disabled={isOwnerBusy}
+                        className={textButton}
+                      >
+                        {statusSubmittingTo === 2 ? t("common.saving") : t("postDetails.actions.closePost")}
+                      </button>
+                    )}
                     <button
                       type="button"
-                      onClick={() => void handleUpdateStatus(2)}
+                      onClick={() => void handleDeletePost()}
                       disabled={isOwnerBusy}
-                      className={`${btnBase} border border-[var(--border)] bg-[var(--bg-card)] text-[var(--text-primary)] hover:bg-[var(--bg-surface)]`}
+                      className="text-sm font-medium text-red-700 underline-offset-4 hover:underline disabled:opacity-60"
                     >
-                      {statusSubmittingTo === 2 ? t("common.saving") : t("postDetails.actions.closePost")}
+                      {isDeletingPost ? t("common.deleting") : t("postDetails.actions.deletePost")}
                     </button>
-                  )}
-
-                  <button
-                    type="button"
-                    onClick={() => void handleDeletePost()}
-                    disabled={isOwnerBusy}
-                    className={`${btnBase} border border-red-200 text-red-700 hover:bg-red-50`}
-                  >
-                    <ion-icon name="trash-outline" style={{ fontSize: "14px" }} />
-                    {isDeletingPost ? t("common.deleting") : t("postDetails.actions.deletePost")}
-                  </button>
+                  </div>
                 </div>
               )}
 
-              {/* Visitor actions */}
               {isAuthenticated && !post.isOwner && (
-                <div className="flex flex-wrap gap-2">
+                <div className="mt-5 space-y-3">
+                  <button
+                    type="button"
+                    onClick={() => void handleChat()}
+                    disabled={isChatStarting}
+                    className={primaryButton}
+                  >
+                    {isChatStarting ? t("common.loading") : t("chat.startChat")}
+                  </button>
                   <button
                     type="button"
                     onClick={() => void handleFavoriteToggle()}
                     disabled={isFavoriteSubmitting}
-                    className={`${btnBase} border ${
-                      post.isFavorited
-                        ? "border-amber-200 bg-amber-50 text-amber-700 hover:bg-amber-100"
-                        : "border-[var(--border)] bg-[var(--bg-card)] text-[var(--text-primary)] hover:bg-[var(--bg-surface)]"
-                    }`}
+                    className={secondaryButton}
                   >
-                    <ion-icon name={post.isFavorited ? "heart" : "heart-outline"} style={{ fontSize: "14px" }} />
+                    <ion-icon
+                      name={post.isFavorited ? "heart" : "heart-outline"}
+                      style={{ fontSize: "19px", color: post.isFavorited ? "var(--accent)" : undefined }}
+                    />
                     {isFavoriteSubmitting
                       ? t("common.saving")
-                      : post.isFavorited
-                      ? t("postDetails.actions.removeFavorite")
-                      : t("postDetails.actions.addToFavorites")}
+                      : t(post.isFavorited ? "postDetails.actions.removeFavorite" : "postDetails.actions.addToFavorites")}
                   </button>
-
-                  <button
-                    type="button"
-                    onClick={() => { setShowReportForm(false); setErrorMessage(""); setSuccessMessage(""); void handleChat(); }}
-                    disabled={isChatStarting}
-                    className={`${btnBase} text-white`}
-                    style={{ background: typeColor }}
-                    onMouseEnter={(e) => (e.currentTarget.style.opacity = "0.88")}
-                    onMouseLeave={(e) => (e.currentTarget.style.opacity = "1")}
-                  >
-                    <ion-icon name="chatbubble-outline" style={{ fontSize: "14px" }} />
-                    {isChatStarting ? t("common.loading") : t("chat.startChat")}
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => { setShowReportForm((p) => !p); setErrorMessage(""); setSuccessMessage(""); }}
-                    className={`${btnBase} border border-red-200 text-red-700 hover:bg-red-50`}
-                  >
-                    <ion-icon name="flag-outline" style={{ fontSize: "14px" }} />
-                    {showReportForm ? t("postDetails.actions.closeReportForm") : t("postDetails.actions.reportPost")}
-                  </button>
+                  <div className="flex justify-center pt-1">
+                    <button
+                      type="button"
+                      aria-expanded={showReportForm}
+                      onClick={() => setShowReportForm((shown) => !shown)}
+                      className={textButton}
+                    >
+                      {showReportForm ? t("postDetails.actions.closeReportForm") : t("postDetails.actions.reportPost")}
+                    </button>
+                  </div>
                 </div>
               )}
 
-              {/* Not authenticated */}
               {!isAuthenticated && (
-                <LLink
-                  to="/login"
-                  state={returnState}
-                  className={`${btnBase} text-white`}
-                  style={{ background: typeColor }}
-                >
-                  <ion-icon name="log-in-outline" style={{ fontSize: "14px" }} />
+                <LLink to="/login" state={returnState} className={`mt-5 ${primaryButton}`}>
                   {t("postDetails.actions.loginToContact")}
                 </LLink>
+              )}
+
+              {showReportForm && (
+                <form
+                  className="mt-4 space-y-4 rounded-xl bg-[var(--bg-surface)] p-5"
+                  onSubmit={(event) => {
+                    event.preventDefault();
+                    void handleSubmitReport();
+                  }}
+                >
+                  <FormSelect
+                    label={t("postDetails.reportForm.reasonLabel")}
+                    value={reportReason}
+                    onChange={(value) => setReportReason(Number(value))}
+                    options={reportReasonOptions}
+                  />
+                  <FormTextarea
+                    label={t("postDetails.reportForm.descriptionLabel")}
+                    value={reportDescription}
+                    onChange={setReportDescription}
+                    placeholder={t("postDetails.reportForm.descriptionPlaceholder")}
+                    rows={3}
+                  />
+                  <button type="submit" disabled={isReportSubmitting} className={secondaryButton}>
+                    {isReportSubmitting ? t("common.submitting") : t("postDetails.reportForm.submit")}
+                  </button>
+                </form>
               )}
             </div>
           </div>
         </div>
+
+        <div className="space-y-10">
+          <section>
+            <h2 className="text-lg font-semibold text-[var(--text-primary)]">{t("postDetails.descriptionTitle")}</h2>
+            <p className="mt-2 max-w-[65ch] whitespace-pre-line text-base leading-7 text-[var(--text-primary)]">
+              {post.description}
+            </p>
+          </section>
+
+          {post.isOwner && (
+            <PostImageManager itemPostId={post.id} images={post.images} onImagesChanged={handleImagesChanged} />
+          )}
+        </div>
       </div>
 
-
-      {/* ── Report form ─────────────────────────────────────── */}
-      {showReportForm && (
-        <section className="rounded-2xl border border-[var(--border)] bg-[var(--bg-card)] p-6">
-          <h2 className="text-lg font-semibold tracking-tight text-[var(--text-primary)]">
-            {t("postDetails.reportForm.title")}
-          </h2>
-          <div className="mt-5 space-y-4">
-            <div>
-              <label className="mb-1.5 block text-sm font-medium text-[var(--text-primary)]">
-                {t("postDetails.reportForm.reasonLabel")}
-              </label>
-              <select
-                value={reportReason}
-                onChange={(e) => setReportReason(Number(e.target.value))}
-                className="w-full rounded-xl border border-[var(--border)] bg-[var(--bg-card)] px-3.5 py-2.5 text-sm text-[var(--text-primary)] outline-none focus:border-[var(--accent)]"
-              >
-                {reportReasonOptions.map((o) => (
-                  <option key={o.value} value={o.value}>{o.label}</option>
-                ))}
-              </select>
-              <p className="mt-1.5 text-xs text-[var(--text-secondary)]">
-                {t("postDetails.reportForm.selectedReason", { reason: reportReasonLabel })}
-              </p>
-            </div>
-            <FormTextarea
-              label={t("postDetails.reportForm.descriptionLabel")}
-              value={reportDescription}
-              onChange={setReportDescription}
-              placeholder={t("postDetails.reportForm.descriptionPlaceholder")}
-              rows={4}
-            />
-          </div>
-          <div className="mt-5">
-            <button
-              type="button"
-              onClick={() => void handleSubmitReport()}
-              disabled={isReportSubmitting}
-              className={`${btnBase} bg-red-600 text-white hover:bg-red-700 disabled:opacity-60`}
-            >
-              {isReportSubmitting ? t("common.submitting") : t("postDetails.reportForm.submit")}
-            </button>
-          </div>
-        </section>
-      )}
-
-      {/* ── Image manager (owner only) ───────────────────────── */}
       {post.isOwner && (
-        <PostImageManager
-          itemPostId={post.id}
-          images={post.images}
-          onImagesChanged={handleImagesChanged}
-        />
-      )}
+        <section className="mt-14 border-t border-[var(--border)] pt-10">
+          <h2
+            className="text-2xl font-bold text-[var(--text-primary)]"
+            style={{ fontFamily: "var(--font-display)" }}
+          >
+            {t(isLost ? "postDetails.matches.titleFound" : "postDetails.matches.titleLost")}
+          </h2>
 
-      {/* ── Potential matches ────────────────────────────────── */}
-      {isAuthenticated && (
-        <section className="rounded-2xl border border-[var(--border)] bg-[var(--bg-card)] p-6">
-          <div className="border-b border-[var(--border)] pb-5">
-            <h2 className="text-xl font-semibold tracking-tight text-[var(--text-primary)]"
-                style={{ fontFamily: "var(--font-display)" }}>
-              {t("postDetails.matches.title")}
-            </h2>
-            <p className="mt-1 text-sm text-[var(--text-secondary)]">
-              {t("postDetails.matches.subtitle")}
+          {isMatchesLoading || matches.length === 0 ? (
+            <p className="mt-3 text-[var(--text-secondary)]">
+              {t(isMatchesLoading ? "postDetails.matches.loading" : "postDetails.matches.empty")}
             </p>
-          </div>
-
-          {isMatchesLoading ? (
-            <div className="mt-5 flex items-center gap-2 text-sm text-[var(--text-secondary)]">
-              <ion-icon name="sync-outline" style={{ fontSize: "14px" }} />
-              {t("postDetails.matches.loading")}
-            </div>
-          ) : matches.length === 0 ? (
-            <div className="mt-5 rounded-xl border border-[var(--border)] bg-[var(--bg-surface)] px-4 py-3 text-sm text-[var(--text-secondary)]">
-              {t("postDetails.matches.empty")}
-            </div>
           ) : (
-            <div className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            <ul className="mt-6 grid grid-cols-1 gap-x-6 gap-y-8 sm:grid-cols-2 lg:grid-cols-4">
               {matches.map((match) => (
-                <LLink
-                  key={match.id}
-                  to={`/posts/${match.slug}`}
-                  className="group overflow-hidden rounded-xl border border-[var(--border)] bg-[var(--bg-surface)] transition-all duration-200 hover:-translate-y-0.5 hover:border-[var(--accent)]/50 hover:shadow-[0_6px_20px_rgba(0,0,0,0.07)]"
-                >
-                  {/* Match image */}
-                  <div className="relative h-36 overflow-hidden bg-[var(--bg-card)]">
-                    {match.images.length > 0 ? (
-                      <img
-                        src={buildFileUrl(match.images[0].imageUrl)}
-                        alt={match.title}
-                        className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.04]"
-                      />
-                    ) : (
-                      <div className="flex h-full items-center justify-center">
-                        <ion-icon name="image-outline" style={{ fontSize: "28px", color: "var(--border)" }} />
-                      </div>
-                    )}
-                    {/* Score badge */}
-                    <div
-                      className="absolute right-2 top-2 rounded-full px-2.5 py-1 text-[11px] font-bold text-white"
-                      style={{ background: typeColor }}
-                    >
-                      {Math.round(match.matchScore)}%
-                    </div>
-                  </div>
-
-                  <div className="p-4 space-y-2.5">
-                    <h3 className="line-clamp-1 text-sm font-semibold text-[var(--text-primary)]">
+                <li key={match.id}>
+                  <LLink to={`/posts/${match.slug}`} className="group block rounded-2xl">
+                    <span className="flex aspect-[4/3] items-center justify-center overflow-hidden rounded-2xl bg-[var(--bg-surface)] text-[var(--text-secondary)]">
+                      {match.images.length > 0 ? (
+                        <img
+                          src={buildFileUrl(match.images[0].imageUrl)}
+                          alt=""
+                          loading="lazy"
+                          className="h-full w-full object-cover transition-opacity duration-200 group-hover:opacity-90"
+                        />
+                      ) : (
+                        <ion-icon name={getCategoryIcon(match.categoryName)} style={{ fontSize: "36px" }} />
+                      )}
+                    </span>
+                    <span className="mt-3 block text-sm font-semibold text-[var(--success)]">
+                      {t("postDetails.matches.scoreText", { score: Math.round(match.matchScore) })}
+                    </span>
+                    <span className="mt-1 line-clamp-2 font-semibold leading-snug text-[var(--text-primary)] group-hover:underline">
                       {match.title}
-                    </h3>
-
-                    <div className="space-y-1">
-                      <div className="flex items-center gap-1.5 text-xs text-[var(--text-secondary)]">
-                        <ion-icon name="location-outline" style={{ fontSize: "11px" }} />
-                        <span className="line-clamp-1">{match.location}</span>
-                      </div>
-                      <div className="flex items-center gap-1.5 text-xs text-[var(--text-secondary)]">
-                        <ion-icon name="calendar-outline" style={{ fontSize: "11px" }} />
-                        <span>{formatDate(match.eventDate)}</span>
-                      </div>
-                    </div>
-
-                    {match.matchReasons.length > 0 && (
-                      <div className="flex flex-wrap gap-1.5 pt-1">
-                        {match.matchReasons.slice(0, 3).map((reason, i) => (
-                          <span
-                            key={`${match.id}-${i}`}
-                            className="rounded-full bg-[var(--bg-card)] border border-[var(--border)] px-2 py-0.5 text-[10px] font-medium text-[var(--text-secondary)]"
-                          >
-                            {reason}
-                          </span>
-                        ))}
-                      </div>
-                    )}
-                  </div>
-                </LLink>
+                    </span>
+                    <span className="mt-1.5 block text-sm text-[var(--text-secondary)]">{match.location}</span>
+                    <span className="block text-sm text-[var(--text-secondary)]">{formatDate(match.eventDate)}</span>
+                  </LLink>
+                </li>
               ))}
-            </div>
+            </ul>
           )}
         </section>
       )}

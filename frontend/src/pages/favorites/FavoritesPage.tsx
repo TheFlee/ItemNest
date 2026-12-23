@@ -8,7 +8,7 @@ import PageState from "../../components/common/PageState";
 import PostCardSkeleton from "../../components/posts/PostCardSkeleton";
 import type { FavoriteItem } from "../../types/favorite";
 import { buildFileUrl } from "../../utils/api";
-import { formatDateTime } from "../../utils/format";
+import { formatDate } from "../../utils/format";
 import { getCategoryIcon, getCategoryLabel } from "../../utils/category";
 import { getApiErrorMessage } from "../../utils/error";
 import { useToast } from "../../context/ToastContext";
@@ -77,59 +77,48 @@ export default function FavoritesPage() {
     <div className="space-y-6">
       <PageHeader title={t("favoritesPage.title")} />
 
-      <section className="grid gap-4">
+      <ul className="grid gap-x-6 gap-y-10 sm:grid-cols-2 lg:grid-cols-3">
         {favorites.map((favorite) => (
-          <article
-            key={favorite.id}
-            className="overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--bg-card)] shadow-sm"
-          >
-            <div className="flex flex-col sm:flex-row">
-              {favorite.firstImageUrl && (
+          <li key={favorite.id} className="group relative">
+            <div className="flex aspect-[4/3] items-center justify-center overflow-hidden rounded-2xl bg-[var(--bg-surface)] text-[var(--text-secondary)]">
+              {favorite.firstImageUrl ? (
                 <img
                   src={buildFileUrl(favorite.firstImageUrl)}
-                  alt={favorite.title}
-                  className="h-52 w-full shrink-0 object-cover sm:h-auto sm:w-56"
+                  alt=""
+                  loading="lazy"
+                  className="h-full w-full object-cover transition-opacity duration-200 group-hover:opacity-90"
                 />
+              ) : (
+                <ion-icon name={getCategoryIcon(favorite.categoryName)} style={{ fontSize: "40px" }} />
               )}
-
-              <div className="flex flex-1 flex-col justify-between p-6">
-                <div>
-                  <h2 className="text-xl font-semibold tracking-tight text-[var(--text-primary)]">
-                    {favorite.title}
-                  </h2>
-                  <p className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-[var(--text-secondary)]">
-                    <span className="inline-flex items-center gap-1.5">
-                      <ion-icon name={getCategoryIcon(favorite.categoryName)} style={{ fontSize: "15px" }} />
-                      {getCategoryLabel(favorite.categoryName)}
-                    </span>
-                    <span>{t("favoritesPage.savedAt", { date: formatDateTime(favorite.createdAt) })}</span>
-                  </p>
-                </div>
-
-                <div className="mt-6 flex flex-wrap gap-3">
-                  <LLink
-                    to={`/posts/${favorite.itemPostSlug}`}
-                    className="inline-flex items-center justify-center rounded-xl bg-[var(--accent)] px-4 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-[var(--accent-hover)]"
-                  >
-                    {t("favoritesPage.actions.viewPost")}
-                  </LLink>
-
-                  <button
-                    type="button"
-                    onClick={() => void handleRemove(favorite.itemPostId)}
-                    disabled={removingPostId === favorite.itemPostId}
-                    className="inline-flex items-center justify-center rounded-xl border border-red-200 bg-[var(--bg-card)] px-4 py-2.5 text-sm font-semibold text-red-700 hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-60"
-                  >
-                    {removingPostId === favorite.itemPostId
-                      ? t("favoritesPage.actions.removing")
-                      : t("favoritesPage.actions.removeFavorite")}
-                  </button>
-                </div>
-              </div>
             </div>
-          </article>
+
+            <button
+              type="button"
+              onClick={() => void handleRemove(favorite.itemPostId)}
+              disabled={removingPostId === favorite.itemPostId}
+              aria-label={`${t("favoritesPage.actions.removeFavorite")}: ${favorite.title}`}
+              title={t("favoritesPage.actions.removeFavorite")}
+              className="absolute right-3 top-3 z-10 flex h-10 w-10 items-center justify-center rounded-full bg-white text-[var(--accent)] hover:bg-[var(--bg-surface)] disabled:opacity-60"
+            >
+              <ion-icon name="heart" style={{ fontSize: "20px" }} />
+            </button>
+
+            <h2 className="mt-3 line-clamp-2 font-semibold leading-snug text-[var(--text-primary)]">
+              <LLink
+                to={`/posts/${favorite.itemPostSlug}`}
+                className="after:absolute after:inset-0 after:rounded-2xl group-hover:underline focus-visible:shadow-none focus-visible:after:outline-2 focus-visible:after:outline-offset-4 focus-visible:after:outline-[var(--accent)]"
+              >
+                {favorite.title}
+              </LLink>
+            </h2>
+            <p className="mt-1.5 text-sm text-[var(--text-secondary)]">{getCategoryLabel(favorite.categoryName)}</p>
+            <p className="text-sm text-[var(--text-secondary)]">
+              {t("favoritesPage.savedAt", { date: formatDate(favorite.createdAt) })}
+            </p>
+          </li>
         ))}
-      </section>
+      </ul>
     </div>
   );
 }

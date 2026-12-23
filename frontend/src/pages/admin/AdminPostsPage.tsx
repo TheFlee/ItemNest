@@ -7,6 +7,8 @@ import {
   getAdminPosts,
   updateAdminPostStatus,
 } from "../../api/adminPostApi";
+import Stats from "../../components/admin/Stats";
+import { LIST, ROW_BUTTON, ROW_BUTTON_DANGER } from "../../components/admin/rowStyles";
 import PageHeader from "../../components/common/PageHeader";
 import PageState from "../../components/common/PageState";
 import Pagination from "../../components/common/Pagination";
@@ -16,19 +18,25 @@ import PostCardSkeleton from "../../components/posts/PostCardSkeleton";
 import type { Category } from "../../types/category";
 import type { ItemPost } from "../../types/post";
 import { buildFileUrl } from "../../utils/api";
-import { getCategoryLabel } from "../../utils/category";
+import { getCategoryIcon, getCategoryLabel } from "../../utils/category";
 import { getApiErrorMessage } from "../../utils/error";
 import { matchesSearch } from "../../utils/search";
-import { formatDateTime } from "../../utils/format";
+import { formatDate } from "../../utils/format";
 import {
   getItemColorOptions,
   getPostStatusOptions,
   getPostTypeOptions,
 } from "../../utils/options";
-import { getPostStatusLabel, getPostTypeLabel } from "../../utils/post";
+import { getPostStatusLabel, getPostTypeColor, getPostTypeLabel } from "../../utils/post";
 import { useToast } from "../../context/ToastContext";
 
 const PAGE_SIZE = 15;
+
+const STATUS_ACTIONS = [
+  { status: 0, label: "adminPages.posts.markOpen" },
+  { status: 1, label: "adminPages.posts.markReturned" },
+  { status: 2, label: "adminPages.posts.markClosed" },
+];
 
 export default function AdminPostsPage() {
   const { t } = useTranslation();
@@ -212,16 +220,6 @@ export default function AdminPostsPage() {
     };
   }, [posts]);
 
-  const hasAnyFilter =
-    Boolean(searchTerm) ||
-    Boolean(ownerSearch) ||
-    Boolean(location) ||
-    type !== "" ||
-    status !== "" ||
-    color !== "" ||
-    categoryId !== "" ||
-    sortValue !== "createdAt-desc";
-
   const postTypeOptions = useMemo(() => getPostTypeOptions(), [t]);
   const postStatusOptions = useMemo(() => getPostStatusOptions(), [t]);
   const itemColorOptions = useMemo(() => getItemColorOptions(), [t]);
@@ -250,55 +248,17 @@ export default function AdminPostsPage() {
       <PageHeader title={t("adminPages.posts.title")} />
 
       <section>
-        <div className="grid grid-cols-2 gap-4 md:grid-cols-4">
-          <div className="rounded-2xl border border-[var(--border)] bg-[var(--bg-card)] p-5">
-            <p className="text-sm font-medium text-[var(--text-secondary)]">{t("adminPages.posts.totalPosts")}</p>
-            <p className="mt-2 text-3xl font-semibold tracking-tight text-[var(--text-primary)]">
-              {metrics.total}
-            </p>
-          </div>
-
-          <div className="rounded-2xl border border-[var(--border)] bg-[var(--bg-card)] p-5">
-            <p className="text-sm font-medium text-[var(--text-secondary)]">{t("adminPages.posts.open")}</p>
-            <p className="mt-2 text-3xl font-semibold tracking-tight text-[var(--text-primary)]">
-              {metrics.open}
-            </p>
-          </div>
-
-          <div className="rounded-2xl border border-[var(--border)] bg-[var(--bg-card)] p-5">
-            <p className="text-sm font-medium text-[var(--text-secondary)]">{t("adminPages.posts.returned")}</p>
-            <p className="mt-2 text-3xl font-semibold tracking-tight text-[var(--text-primary)]">
-              {metrics.returned}
-            </p>
-          </div>
-
-          <div className="rounded-2xl border border-[var(--border)] bg-[var(--bg-card)] p-5">
-            <p className="text-sm font-medium text-[var(--text-secondary)]">{t("adminPages.posts.closed")}</p>
-            <p className="mt-2 text-3xl font-semibold tracking-tight text-[var(--text-primary)]">
-              {metrics.closed}
-            </p>
-          </div>
-        </div>
+        <Stats
+          items={[
+            { label: t("adminPages.posts.totalPosts"), value: metrics.total },
+            { label: t("adminPages.posts.open"), value: metrics.open },
+            { label: t("adminPages.posts.returned"), value: metrics.returned },
+            { label: t("adminPages.posts.closed"), value: metrics.closed },
+          ]}
+        />
 
         <section className="mt-6 rounded-2xl border border-[var(--border)] bg-[var(--bg-card)] p-5">
-          <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
-            <div>
-              <h2 className="text-xl font-semibold tracking-tight text-[var(--text-primary)]">
-                {t("adminPages.posts.filtersTitle")}
-              </h2>
-            </div>
-
-            <div className="rounded-xl border border-[var(--border)] bg-[var(--bg-card)] px-4 py-3 text-right">
-              <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-[var(--text-secondary)]">
-                {t("adminPages.posts.results")}
-              </p>
-              <p className="mt-1 text-sm font-semibold text-[var(--text-primary)]">
-                {filteredPosts.length}
-              </p>
-            </div>
-          </div>
-
-          <div className="mt-5 grid gap-4 md:grid-cols-2 xl:grid-cols-4">
+          <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
             <FormInput
               label={t("adminPages.posts.searchLabel")}
               value={searchTerm}
@@ -371,9 +331,9 @@ export default function AdminPostsPage() {
               {t("adminPages.posts.clearFilters")}
             </button>
 
-            {hasAnyFilter && (
-              <p className="text-sm text-[var(--text-secondary)]">{t("adminPages.posts.filtersActive")}</p>
-            )}
+            <p className="text-sm text-[var(--text-secondary)]">
+              {t("home.resultCount", { count: filteredPosts.length })}
+            </p>
           </div>
 
           {categoryErrorMessage && (
@@ -394,152 +354,73 @@ export default function AdminPostsPage() {
           />
         ) : (
           <>
-            <section className="flex flex-col gap-2">
-              <h2 className="text-xl font-semibold tracking-tight text-[var(--text-primary)]">
-                {t("adminPages.posts.platformPosts")}
-              </h2>
-            </section>
+            <ul className={LIST}>
+              {paginatedPosts.map((post) => {
+                const isProcessing = processingId === post.id;
 
-            <section className="grid gap-4">
-              {paginatedPosts.map((post) => (
-                <article
-                  key={post.id}
-                  className="overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--bg-card)] shadow-sm"
-                >
-                  <div className="flex flex-col lg:flex-row">
-                    {post.primaryImageUrl && (
-                      <img
-                        src={buildFileUrl(post.primaryImageUrl)}
-                        alt={post.title}
-                        className="h-56 w-full shrink-0 object-cover lg:h-auto lg:w-72"
-                      />
-                    )}
+                return (
+                  <li key={post.id} className="flex flex-col gap-4 p-4 sm:flex-row sm:p-5">
+                    <div className="flex h-20 w-28 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-[var(--bg-surface)] text-[var(--text-secondary)]">
+                      {post.primaryImageUrl ? (
+                        <img
+                          src={buildFileUrl(post.primaryImageUrl)}
+                          alt=""
+                          loading="lazy"
+                          className="h-full w-full object-cover"
+                        />
+                      ) : (
+                        <ion-icon name={getCategoryIcon(post.categoryName)} style={{ fontSize: "26px" }} />
+                      )}
+                    </div>
 
-                    <div className="flex flex-1 flex-col justify-between p-6">
-                      <div>
-                        <div className="flex flex-col gap-4 xl:flex-row xl:items-start xl:justify-between">
-                          <div>
-                            <h2 className="text-2xl font-semibold tracking-tight text-[var(--text-primary)]">
-                              {post.title}
-                            </h2>
-                          </div>
-
-                          <div className="flex flex-wrap gap-2">
-                            <span
-                              className={`rounded-full px-3 py-1 text-sm font-medium ${
-                                post.type === 0
-                                  ? "bg-red-100 text-red-700"
-                                  : "bg-emerald-100 text-emerald-700"
-                              }`}
-                            >
-                              {getPostTypeLabel(post.type)}
-                            </span>
-
-                            <span className="rounded-full bg-[var(--bg-surface)] px-3 py-1 text-sm font-medium text-[var(--text-primary)]">
-                              {getPostStatusLabel(post.status)}
-                            </span>
-                          </div>
-                        </div>
-
-                        <div className="mt-5 grid gap-3 rounded-2xl border border-[var(--border)] bg-[var(--bg-surface)] p-4 text-sm md:grid-cols-2 xl:grid-cols-4">
-                          <div>
-                            <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[var(--text-secondary)]">
-                              {t("adminPages.posts.owner")}
-                            </p>
-                            <p className="mt-1 font-medium text-[var(--text-primary)]">{post.userFullName}</p>
-                          </div>
-
-                          <div>
-                            <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[var(--text-secondary)]">
-                              {t("adminPages.posts.category")}
-                            </p>
-                            <p className="mt-1 font-medium text-[var(--text-primary)]">{getCategoryLabel(post.categoryName)}</p>
-                          </div>
-
-                          <div>
-                            <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[var(--text-secondary)]">
-                              {t("adminPages.posts.location")}
-                            </p>
-                            <p className="mt-1 font-medium text-[var(--text-primary)]">{post.location}</p>
-                          </div>
-
-                          <div>
-                            <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[var(--text-secondary)]">
-                              {t("adminPages.posts.createdAt")}
-                            </p>
-                            <p className="mt-1 font-medium text-[var(--text-primary)]">
-                              {formatDateTime(post.createdAt)}
-                            </p>
-                          </div>
-                        </div>
-
-                        <div className="mt-5 rounded-2xl border border-[var(--border)] bg-[var(--bg-card)] p-5">
-                          <h3 className="text-sm font-semibold uppercase tracking-[0.14em] text-[var(--text-secondary)]">
-                            {t("adminPages.posts.descriptionTitle")}
-                          </h3>
-                          <p className="mt-3 whitespace-pre-wrap text-sm leading-6 text-[var(--text-primary)]">
-                            {post.description}
-                          </p>
-                        </div>
-                      </div>
-
-                      <div className="mt-6 flex flex-wrap gap-3">
-                        <LLink
-                          to={`/posts/${post.slug}`}
-                          className="inline-flex items-center justify-center rounded-xl bg-[var(--accent)] px-4 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-[var(--accent-hover)]"
-                        >
-                          {t("adminPages.posts.viewPost")}
+                    <div className="min-w-0 flex-1">
+                      <p className="flex gap-3 text-sm text-[var(--text-secondary)]">
+                        <span className="font-semibold" style={{ color: getPostTypeColor(post.type) }}>
+                          {getPostTypeLabel(post.type)}
+                        </span>
+                        {getPostStatusLabel(post.status)}
+                      </p>
+                      <h2 className="mt-0.5 font-semibold leading-snug text-[var(--text-primary)]">
+                        <LLink to={`/posts/${post.slug}`} className="hover:underline">
+                          {post.title}
                         </LLink>
+                      </h2>
+                      <p className="mt-1 flex flex-wrap gap-x-4 text-sm text-[var(--text-secondary)]">
+                        <span>{post.userFullName}</span>
+                        <span>{getCategoryLabel(post.categoryName)}</span>
+                        <span>{post.location}</span>
+                        <span>{formatDate(post.createdAt)}</span>
+                      </p>
+                      <p className="mt-2 line-clamp-2 max-w-[75ch] text-sm leading-6 text-[var(--text-primary)]">
+                        {post.description}
+                      </p>
 
-                        <button
-                          type="button"
-                          onClick={() => void handleStatusChange(post.id, 0)}
-                          disabled={processingId === post.id}
-                          className="inline-flex items-center justify-center rounded-xl border border-[var(--border)] bg-[var(--bg-card)] px-4 py-2.5 text-sm font-semibold text-[var(--text-primary)] hover:bg-[var(--bg-surface)] disabled:cursor-not-allowed disabled:opacity-60"
-                        >
-                          {processingId === post.id && post.status !== 0
-                            ? t("adminPages.posts.processing")
-                            : t("adminPages.posts.markOpen")}
-                        </button>
-
-                        <button
-                          type="button"
-                          onClick={() => void handleStatusChange(post.id, 1)}
-                          disabled={processingId === post.id}
-                          className="inline-flex items-center justify-center rounded-xl bg-emerald-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-60"
-                        >
-                          {processingId === post.id && post.status !== 1
-                            ? t("adminPages.posts.processing")
-                            : t("adminPages.posts.markReturned")}
-                        </button>
-
-                        <button
-                          type="button"
-                          onClick={() => void handleStatusChange(post.id, 2)}
-                          disabled={processingId === post.id}
-                          className="inline-flex items-center justify-center rounded-xl border border-amber-200 bg-[var(--bg-card)] px-4 py-2.5 text-sm font-semibold text-amber-700 hover:bg-amber-50 disabled:cursor-not-allowed disabled:opacity-60"
-                        >
-                          {processingId === post.id && post.status !== 2
-                            ? t("adminPages.posts.processing")
-                            : t("adminPages.posts.markClosed")}
-                        </button>
-
+                      <div className="mt-3 flex flex-wrap gap-2">
+                        {STATUS_ACTIONS.filter((action) => action.status !== post.status).map((action) => (
+                          <button
+                            key={action.status}
+                            type="button"
+                            onClick={() => void handleStatusChange(post.id, action.status)}
+                            disabled={isProcessing}
+                            className={ROW_BUTTON}
+                          >
+                            {t(action.label)}
+                          </button>
+                        ))}
                         <button
                           type="button"
                           onClick={() => void handleDelete(post.id)}
-                          disabled={processingId === post.id}
-                          className="inline-flex items-center justify-center rounded-xl border border-red-200 bg-[var(--bg-card)] px-4 py-2.5 text-sm font-semibold text-red-700 hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-60"
+                          disabled={isProcessing}
+                          className={ROW_BUTTON_DANGER}
                         >
-                          {processingId === post.id
-                            ? t("adminPages.posts.processing")
-                            : t("adminPages.posts.deletePost")}
+                          {t("adminPages.posts.deletePost")}
                         </button>
                       </div>
                     </div>
-                  </div>
-                </article>
-              ))}
-            </section>
+                  </li>
+                );
+              })}
+            </ul>
 
             <Pagination
               pageNumber={pageNumber}

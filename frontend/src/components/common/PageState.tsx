@@ -15,7 +15,7 @@ export default function PageState({ isLoading, errorMessage, emptyMessage, isEmp
 
   if (isLoading) {
     return (
-      <div className="flex min-h-48 flex-col items-center justify-center rounded-2xl border border-[var(--border)] bg-[var(--bg-card)] px-6 py-10 text-center shadow-sm">
+      <div className="flex min-h-48 flex-col items-center justify-center rounded-2xl border border-[var(--border)] bg-[var(--bg-card)] px-6 py-10 text-center">
         <div className="h-8 w-8 animate-spin rounded-full border-2 border-[var(--border)] border-t-[var(--accent)]" />
         <p className="mt-4 text-base font-medium text-[var(--text-primary)]">{t("common.loading")}</p>
         <p className="mt-1 text-sm text-[var(--text-secondary)]">{t("pageState.loadingDescription")}</p>
@@ -37,7 +37,7 @@ export default function PageState({ isLoading, errorMessage, emptyMessage, isEmp
 
   if (isEmpty) {
     return (
-      <div className="flex flex-col items-center justify-center rounded-2xl border border-[var(--border)] bg-[var(--bg-card)] px-6 py-12 text-center shadow-sm">
+      <div className="flex flex-col items-center justify-center rounded-2xl border border-[var(--border)] bg-[var(--bg-card)] px-6 py-12 text-center">
         <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-[var(--bg-surface)] text-[var(--text-secondary)]">
           <ion-icon name="search-outline" style={{ fontSize: "24px" }} />
         </div>

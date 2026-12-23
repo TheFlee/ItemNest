@@ -70,3 +70,29 @@ export function getItemColorLabel(color: number): string {
       return i18n.t("common.unknown");
   }
 }
+
+/** Orange for lost, green for found, everywhere in the app. */
+export function getPostTypeColor(type: number): string {
+  return type === 0 ? "var(--accent)" : "var(--success)";
+}
+
+const ITEM_COLOR_SWATCHES: Record<number, string> = {
+  1: "#1a1814",
+  2: "#ffffff",
+  3: "#94a3b8",
+  4: "#3b82f6",
+  5: "#ef4444",
+  6: "#22c55e",
+  7: "#eab308",
+  8: "#92400e",
+  9: "#ec4899",
+  10: "#a855f7",
+  11: "#f97316",
+  12: "#c8c8c8",
+  13: "#ca8a04",
+};
+
+/** Undefined when the color is unknown. */
+export function getItemColorSwatch(color: number): string | undefined {
+  return ITEM_COLOR_SWATCHES[color];
+}

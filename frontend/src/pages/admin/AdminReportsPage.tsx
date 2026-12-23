@@ -2,15 +2,16 @@ import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { LLink } from "../../components/common/LLink";
 import { getAllReports, reviewReport } from "../../api/reportApi";
+import Stats from "../../components/admin/Stats";
+import { LIST, ROW_BUTTON, ROW_BUTTON_DANGER } from "../../components/admin/rowStyles";
 import PageHeader from "../../components/common/PageHeader";
 import PageState from "../../components/common/PageState";
 import FormSelect from "../../components/forms/FormSelect";
 import type { ReportItem } from "../../types/report";
 import { getApiErrorMessage } from "../../utils/error";
-import { formatDateTime } from "../../utils/format";
+import { formatDate } from "../../utils/format";
 import {
   getReportReasonLabel,
-  getReportStatusClassName,
   getReportStatusLabel,
 } from "../../utils/report";
 import { useToast } from "../../context/ToastContext";
@@ -94,7 +95,8 @@ export default function AdminReportsPage() {
 
   if (isLoading || errorMessage || reports.length === 0) {
     return (
-      <div className="space-y-4">
+      <div className="space-y-6">
+        <PageHeader title={t("adminPages.reports.title")} />
         <PageState
           isLoading={isLoading}
           errorMessage={errorMessage}
@@ -110,196 +112,88 @@ export default function AdminReportsPage() {
       <PageHeader title={t("adminPages.reports.title")} />
 
       <section>
-        <div className="grid grid-cols-2 gap-4 md:grid-cols-4">
-          <div className="rounded-2xl border border-[var(--border)] bg-[var(--bg-card)] p-5">
-            <p className="text-sm font-medium text-[var(--text-secondary)]">{t("adminPages.reports.totalReports")}</p>
-            <p className="mt-2 text-3xl font-semibold tracking-tight text-[var(--text-primary)]">
-              {metrics.total}
-            </p>
-          </div>
+        <Stats
+          items={[
+            { label: t("adminPages.reports.totalReports"), value: metrics.total },
+            { label: t("adminPages.reports.pending"), value: metrics.pending },
+            { label: t("adminPages.reports.reviewed"), value: metrics.reviewed },
+            { label: t("adminPages.reports.rejected"), value: metrics.rejected },
+          ]}
+        />
 
-          <div className="rounded-2xl border border-[var(--border)] bg-[var(--bg-card)] p-5">
-            <p className="text-sm font-medium text-[var(--text-secondary)]">{t("adminPages.reports.pending")}</p>
-            <p className="mt-2 text-3xl font-semibold tracking-tight text-[var(--text-primary)]">
-              {metrics.pending}
-            </p>
+        <div className="mt-6 flex flex-wrap items-end gap-4">
+          <div className="w-full max-w-xs">
+            <FormSelect
+              label={t("adminPages.reports.statusLabel")}
+              value={statusFilter}
+              onChange={setStatusFilter}
+              options={reportStatusFilterOptions}
+              placeholder={t("adminPages.reports.allReports")}
+            />
           </div>
-
-          <div className="rounded-2xl border border-[var(--border)] bg-[var(--bg-card)] p-5">
-            <p className="text-sm font-medium text-[var(--text-secondary)]">{t("adminPages.reports.reviewed")}</p>
-            <p className="mt-2 text-3xl font-semibold tracking-tight text-[var(--text-primary)]">
-              {metrics.reviewed}
-            </p>
-          </div>
-
-          <div className="rounded-2xl border border-[var(--border)] bg-[var(--bg-card)] p-5">
-            <p className="text-sm font-medium text-[var(--text-secondary)]">{t("adminPages.reports.rejected")}</p>
-            <p className="mt-2 text-3xl font-semibold tracking-tight text-[var(--text-primary)]">
-              {metrics.rejected}
-            </p>
-          </div>
+          <p className="pb-2.5 text-sm text-[var(--text-secondary)]">
+            {t("adminPages.reports.showing", { filtered: filteredReports.length, total: reports.length })}
+          </p>
         </div>
-
-        <section className="mt-6 rounded-2xl border border-[var(--border)] bg-[var(--bg-card)] p-5">
-          <div className="flex flex-col gap-3 lg:flex-row lg:items-end lg:justify-between">
-            <div>
-              <h2 className="text-xl font-semibold tracking-tight text-[var(--text-primary)]">
-                {t("adminPages.reports.filterTitle")}
-              </h2>
-            </div>
-
-            <div className="w-full max-w-xs">
-              <FormSelect
-                label={t("adminPages.reports.statusLabel")}
-                value={statusFilter}
-                onChange={setStatusFilter}
-                options={reportStatusFilterOptions}
-                placeholder={t("adminPages.reports.allReports")}
-              />
-            </div>
-          </div>
-
-          <div className="mt-4 flex flex-wrap items-center gap-3">
-            <button
-              type="button"
-              onClick={() => setStatusFilter("")}
-              className="inline-flex items-center justify-center rounded-xl border border-[var(--border)] bg-[var(--bg-card)] px-4 py-2.5 text-sm font-semibold text-[var(--text-primary)] hover:bg-[var(--bg-surface)]"
-            >
-              {t("adminPages.reports.clearFilter")}
-            </button>
-
-            <p className="text-sm text-[var(--text-secondary)]">
-              {t("adminPages.reports.showing", {
-                filtered: filteredReports.length,
-                total: reports.length,
-              })}
-            </p>
-          </div>
-        </section>
       </section>
 
-      <section className="flex flex-col gap-2">
-        <h2 className="text-xl font-semibold tracking-tight text-[var(--text-primary)]">
-          {t("adminPages.reports.submittedReports")}
-        </h2>
-      </section>
-
-      <section className="grid gap-4">
-        {filteredReports.length === 0 ? (
-          <PageState
-            isLoading={false}
-            errorMessage=""
-            isEmpty
-            emptyMessage={t("adminPages.reports.noMatch")}
-          />
-        ) : (
-          filteredReports.map((report) => {
-            const isPending = report.status === 1;
+      {filteredReports.length === 0 ? (
+        <PageState isEmpty emptyMessage={t("adminPages.reports.noMatch")} />
+      ) : (
+        <ul className={LIST}>
+          {filteredReports.map((report) => {
             const isProcessing = processingId === report.id;
 
             return (
-              <article
-                key={report.id}
-                className="rounded-2xl border border-[var(--border)] bg-[var(--bg-card)] p-6 shadow-sm"
-              >
-                <div className="flex flex-col gap-4 xl:flex-row xl:items-start xl:justify-between">
-                  <div>
-                    <h2 className="text-2xl font-semibold tracking-tight text-[var(--text-primary)]">
+              <li key={report.id} className="flex flex-col gap-3 p-4 sm:flex-row sm:justify-between sm:gap-8 sm:p-5">
+                <div className="min-w-0">
+                  <h2 className="font-semibold leading-snug text-[var(--text-primary)]">
+                    <LLink to={`/posts/${report.itemPostSlug}`} className="hover:underline">
                       {report.itemPostTitle}
-                    </h2>
-                  </div>
-
-                  <span
-                    className={`inline-flex rounded-full px-3 py-1 text-sm font-medium ${getReportStatusClassName(
-                      report.status
-                    )}`}
-                  >
-                    {getReportStatusLabel(report.status)}
-                  </span>
-                </div>
-
-                <div className="mt-5 grid gap-3 rounded-2xl border border-[var(--border)] bg-[var(--bg-surface)] p-4 text-sm md:grid-cols-2 xl:grid-cols-4">
-                  <div>
-                    <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[var(--text-secondary)]">
-                      {t("adminPages.reports.reporter")}
-                    </p>
-                    <p className="mt-1 font-medium text-[var(--text-primary)]">
-                      {report.reporterFullName}
-                    </p>
-                  </div>
-
-                  <div>
-                    <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[var(--text-secondary)]">
-                      {t("adminPages.reports.reason")}
-                    </p>
-                    <p className="mt-1 font-medium text-[var(--text-primary)]">
-                      {getReportReasonLabel(report.reason)}
-                    </p>
-                  </div>
-
-                  <div>
-                    <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[var(--text-secondary)]">
-                      {t("adminPages.reports.createdAt")}
-                    </p>
-                    <p className="mt-1 font-medium text-[var(--text-primary)]">
-                      {formatDateTime(report.createdAt)}
-                    </p>
-                  </div>
-
-                  <div>
-                    <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[var(--text-secondary)]">
-                      {t("adminPages.reports.reviewedAt")}
-                    </p>
-                    <p className="mt-1 font-medium text-[var(--text-primary)]">
-                      {report.reviewedAt ? formatDateTime(report.reviewedAt) : "-"}
-                    </p>
-                  </div>
-                </div>
-
-                <div className="mt-5 rounded-2xl border border-[var(--border)] bg-[var(--bg-card)] p-5">
-                  <h3 className="text-sm font-semibold uppercase tracking-[0.14em] text-[var(--text-secondary)]">
-                    {t("adminPages.reports.descriptionTitle")}
-                  </h3>
-                  <p className="mt-3 whitespace-pre-wrap text-sm leading-6 text-[var(--text-primary)]">
-                    {report.description || t("adminPages.reports.noDescription")}
+                    </LLink>
+                  </h2>
+                  <p className="mt-1 flex flex-wrap gap-x-4 text-sm text-[var(--text-secondary)]">
+                    <span className="font-medium text-[var(--text-primary)]">{getReportReasonLabel(report.reason)}</span>
+                    <span>{report.reporterFullName}</span>
+                    <span>{formatDate(report.createdAt)}</span>
                   </p>
-                </div>
-
-                <div className="mt-6 flex flex-wrap gap-3">
-                  <LLink
-                    to={`/posts/${report.itemPostSlug}`}
-                    className="inline-flex items-center justify-center rounded-xl bg-[var(--accent)] px-4 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-[var(--accent-hover)]"
-                  >
-                    {t("adminPages.reports.viewPost")}
-                  </LLink>
-
-                  {isPending && (
-                    <>
-                      <button
-                        type="button"
-                        onClick={() => void handleReview(report.id, 2)}
-                        disabled={isProcessing}
-                        className="inline-flex items-center justify-center rounded-xl bg-emerald-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-60"
-                      >
-                        {isProcessing ? t("adminPages.reports.processing") : t("adminPages.reports.markReviewed")}
-                      </button>
-
-                      <button
-                        type="button"
-                        onClick={() => void handleReview(report.id, 3)}
-                        disabled={isProcessing}
-                        className="inline-flex items-center justify-center rounded-xl border border-red-200 bg-[var(--bg-card)] px-4 py-2.5 text-sm font-semibold text-red-700 hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-60"
-                      >
-                        {isProcessing ? t("adminPages.reports.processing") : t("adminPages.reports.reject")}
-                      </button>
-                    </>
+                  {report.description && (
+                    <p className="mt-2 max-w-[75ch] whitespace-pre-wrap text-sm leading-6 text-[var(--text-primary)]">
+                      {report.description}
+                    </p>
                   )}
                 </div>
-              </article>
+
+                {report.status === 1 ? (
+                  <div className="flex shrink-0 flex-wrap items-start gap-2">
+                    <button
+                      type="button"
+                      onClick={() => void handleReview(report.id, 2)}
+                      disabled={isProcessing}
+                      className={ROW_BUTTON}
+                    >
+                      {t("adminPages.reports.markReviewed")}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => void handleReview(report.id, 3)}
+                      disabled={isProcessing}
+                      className={ROW_BUTTON_DANGER}
+                    >
+                      {t("adminPages.reports.reject")}
+                    </button>
+                  </div>
+                ) : (
+                  <p className="shrink-0 text-sm text-[var(--text-secondary)] sm:text-right">
+                    <span className="block font-medium text-[var(--text-primary)]">{getReportStatusLabel(report.status)}</span>
+                    {report.reviewedAt && formatDate(report.reviewedAt)}
+                  </p>
+                )}
+              </li>
             );
-          })
-        )}
-      </section>
+          })}
+        </ul>
+      )}
     </div>
   );
 }

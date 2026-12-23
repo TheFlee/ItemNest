@@ -200,7 +200,7 @@ export default function CreatePostPage() {
 
   if (isLoadingCategories) {
     return (
-      <div className="rounded-2xl border border-[var(--border)] bg-[var(--bg-card)] px-6 py-10 text-center shadow-sm">
+      <div className="rounded-2xl border border-[var(--border)] bg-[var(--bg-card)] px-6 py-10 text-center">
         <p className="text-base font-medium text-[var(--text-primary)]">{t("createPostPage.loadingTitle")}</p>
         <p className="mt-2 text-sm text-[var(--text-secondary)]">{t("createPostPage.loadingSubtitle")}</p>
       </div>
@@ -208,7 +208,7 @@ export default function CreatePostPage() {
   }
 
   return (
-    <div className="mx-auto max-w-5xl space-y-6">
+    <div className="mx-auto max-w-3xl space-y-6">
       <PageHeader title={t("createPostPage.title")} />
 
       <fieldset>
@@ -235,7 +235,7 @@ export default function CreatePostPage() {
                   className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-[var(--bg-surface)]"
                   style={{ color: type.color }}
                 >
-                  <ion-icon name={isChosen ? "checkmark-outline" : type.icon} style={{ fontSize: "26px" }} />
+                  <ion-icon name={type.icon} style={{ fontSize: "26px" }} />
                 </span>
                 <span>
                   <span className="block text-lg font-semibold text-[var(--text-primary)]">
@@ -252,15 +252,9 @@ export default function CreatePostPage() {
       </fieldset>
 
       {form.type !== "" && (
-        <form onSubmit={handleSubmit} className="grid gap-6 xl:grid-cols-[1.15fr_0.85fr]">
-          <section className="rounded-2xl border border-[var(--border)] bg-[var(--bg-card)] p-6 shadow-sm sm:p-7">
-            <div className="border-b border-[var(--border)] pb-5">
-              <h2 className="text-xl font-semibold tracking-tight text-[var(--text-primary)]">
-                {t("createPostPage.section.postInfo")}
-              </h2>
-            </div>
-
-            <div className="mt-6 grid gap-5 md:grid-cols-2">
+        <form onSubmit={handleSubmit}>
+          <section className="rounded-2xl border border-[var(--border)] bg-[var(--bg-card)] p-5 sm:p-8">
+            <div className="grid gap-5 md:grid-cols-2">
               <div className="md:col-span-2">
                 <FormInput
                   label={t("createPostPage.form.title")}
@@ -309,7 +303,7 @@ export default function CreatePostPage() {
                 required
               />
 
-              <div className="md:col-span-2">
+              <div>
                 <FormSelect
                   label={t("createPostPage.form.category")}
                   value={form.categoryId}
@@ -319,6 +313,16 @@ export default function CreatePostPage() {
                   required
                 />
               </div>
+            </div>
+
+            <div className="mt-6">
+              <ImagePicker
+                files={selectedFiles}
+                onAddFiles={handleAddFiles}
+                onRemoveFile={handleRemoveFile}
+                maxFiles={MAX_IMAGE_COUNT}
+                hint={t("createPostPage.section.imagesSubtitle", { size: MAX_FILE_SIZE_MB })}
+              />
             </div>
 
             {errorMessage && (
@@ -331,7 +335,7 @@ export default function CreatePostPage() {
               <button
                 type="submit"
                 disabled={isSubmitting}
-                className="inline-flex items-center justify-center rounded-xl bg-[var(--accent)] px-4 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-[var(--accent-hover)] disabled:cursor-not-allowed disabled:opacity-60"
+                className="inline-flex items-center justify-center rounded-xl bg-[var(--accent)] px-4 py-2.5 text-sm font-semibold text-white hover:bg-[var(--accent-hover)] disabled:cursor-not-allowed disabled:opacity-60"
               >
                 {isSubmitting ? t("createPostPage.submitting") : t("createPostPage.submit")}
               </button>
@@ -344,39 +348,6 @@ export default function CreatePostPage() {
               </LLink>
             </div>
           </section>
-
-          <div className="space-y-6">
-            <section className="rounded-2xl border border-[var(--border)] bg-[var(--bg-card)] p-6 shadow-sm sm:p-7">
-              <div className="border-b border-[var(--border)] pb-5">
-                <h2 className="text-xl font-semibold tracking-tight text-[var(--text-primary)]">
-                  {t("createPostPage.section.images")}
-                </h2>
-                <p className="mt-1 text-sm text-[var(--text-secondary)]">
-                  {t("createPostPage.section.imagesSubtitle", { size: MAX_FILE_SIZE_MB })}
-                </p>
-              </div>
-
-              <div className="mt-6">
-                <ImagePicker
-                  files={selectedFiles}
-                  onAddFiles={handleAddFiles}
-                  onRemoveFile={handleRemoveFile}
-                  maxFiles={MAX_IMAGE_COUNT}
-                />
-              </div>
-            </section>
-
-            <section className="rounded-2xl border border-[var(--border)] bg-[var(--bg-card)] p-6 shadow-sm">
-              <h2 className="text-lg font-semibold tracking-tight text-[var(--text-primary)]">
-                {t("createPostPage.section.notes")}
-              </h2>
-              <div className="mt-4 space-y-3 text-sm leading-6 text-[var(--text-secondary)]">
-                <p>{t("createPostPage.section.note1")}</p>
-                <p>{t("createPostPage.section.note2")}</p>
-                <p>{t("createPostPage.section.note3")}</p>
-              </div>
-            </section>
-          </div>
         </form>
       )}
     </div>

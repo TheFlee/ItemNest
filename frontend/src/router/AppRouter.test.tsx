@@ -49,7 +49,7 @@ test.each([
   ["/en/favorites", "Saved"],
   ["/en/my-posts", "My posts"],
   ["/en/create-post", "Post an item"],
-  ["/en/posts/lost-wallet/edit", "Edit Post"],
+  ["/en/posts/lost-wallet/edit", "Edit post"],
   ["/en/my-reports", "My reports"],
   ["/en/chats", "Messages"],
   ["/en/chats/1", "Chat"],

@@ -1,3 +1,5 @@
+import { useId } from "react";
+
 interface FormTextareaProps {
   label: string;
   value: string;
@@ -17,12 +19,15 @@ export default function FormTextarea({
   required,
   disabled,
 }: FormTextareaProps) {
+  const id = useId();
+
   return (
     <div>
-      <label className="mb-1.5 block text-sm font-medium text-[var(--text-primary)]">
+      <label htmlFor={id} className="mb-1.5 block text-sm font-medium text-[var(--text-primary)]">
         {label}
       </label>
       <textarea
+        id={id}
         value={value}
         onChange={(e) => onChange(e.target.value)}
         placeholder={placeholder}

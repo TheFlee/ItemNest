@@ -1,3 +1,5 @@
+import { useId } from "react";
+
 interface Option {
   label: string;
   value: string | number;
@@ -12,6 +14,7 @@ interface FormSelectProps {
   required?: boolean;
   disabled?: boolean;
   icon?: string;
+  hint?: string;
 }
 
 export default function FormSelect({
@@ -23,10 +26,13 @@ export default function FormSelect({
   required,
   disabled,
   icon,
+  hint,
 }: FormSelectProps) {
+  const id = useId();
+
   return (
     <div>
-      <label className="mb-1.5 block text-sm font-medium text-[var(--text-primary)]">
+      <label htmlFor={id} className="mb-1.5 block text-sm font-medium text-[var(--text-primary)]">
         {label}
       </label>
       <div className="relative">
@@ -36,6 +42,7 @@ export default function FormSelect({
           </span>
         )}
         <select
+          id={id}
           value={value}
           onChange={(e) => onChange(e.target.value)}
           required={required}
@@ -52,6 +59,7 @@ export default function FormSelect({
           ))}
         </select>
       </div>
+      {hint && <p className="mt-1.5 text-sm text-[var(--text-secondary)]">{hint}</p>}
     </div>
   );
 }

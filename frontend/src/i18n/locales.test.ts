@@ -20,5 +20,5 @@ function lookup(locale: object, key: string): unknown {
 
 test.each([["en", en], ["az", az]])("%s has a text for every key used in the app", (_name, locale) => {
   expect(usedKeys.size).toBeGreaterThan(100);
-  expect([...usedKeys].filter((key) => typeof lookup(locale, key) !== "string")).toEqual([]);
+  expect([...usedKeys].filter((key) => typeof (lookup(locale, key) ?? lookup(locale, `${key}_other`)) !== "string")).toEqual([]);
 });

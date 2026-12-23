@@ -43,3 +43,9 @@ test("known categories are translated, ones added by admins keep their name", ()
   show({ categoryName: "Musiqi alətləri" });
   expect(screen.queryByText("Musiqi alətləri")).not.toBeNull();
 });
+
+test("the title opens the post", () => {
+  show({ primaryImageUrl: "/uploads/a.jpg" });
+
+  expect(screen.getByRole("link", { name: "Black wallet" }).getAttribute("href")).toBe("/en/posts/wallet");
+});

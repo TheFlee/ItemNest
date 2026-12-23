@@ -64,81 +64,54 @@ export default function PostImageManager({
   const atLimit = images.length >= maxImages;
 
   return (
-    <section className="rounded-2xl border border-[var(--border)] bg-[var(--bg-card)] p-6">
-      <div className="flex flex-col gap-4 border-b border-[var(--border)] pb-5 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <h2 className="text-xl font-semibold tracking-tight text-[var(--text-primary)]">
-            {t("postImageManager.title")}
-          </h2>
-          <p className="mt-1 text-sm text-[var(--text-secondary)]">
-            {t("postImageManager.description", { max: maxImages })}
-          </p>
-        </div>
-
-        <label
-          className={`inline-flex cursor-pointer items-center justify-center rounded-xl px-4 py-2.5 text-sm font-semibold text-white transition ${
-            atLimit || isUploading
-              ? "bg-[var(--text-secondary)] opacity-60 cursor-not-allowed"
-              : "bg-[var(--accent)] hover:bg-[var(--accent-hover)]"
-          }`}
-        >
-          {isUploading ? t("postImageManager.uploading") : t("postImageManager.uploadButton")}
-          <input
-            type="file"
-            accept="image/*"
-            className="hidden"
-            onChange={handleUpload}
-            disabled={atLimit || isUploading}
-          />
-        </label>
-      </div>
+    <section>
+      <h2 className="text-lg font-semibold text-[var(--text-primary)]">{t("postImageManager.title")}</h2>
+      <p className="mt-1 text-sm text-[var(--text-secondary)]">
+        {t("postImageManager.description", { max: maxImages })}
+      </p>
 
       {errorMessage && (
-        <div className="mt-5 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+        <p role="alert" className="mt-4 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
           {errorMessage}
-        </div>
+        </p>
       )}
 
-      {images.length > 0 ? (
-        <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {images.map((image, index) => (
-            <div
-              key={image.id}
-              className="overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--bg-card)]"
+      <ul className="mt-4 flex flex-wrap gap-3">
+        {images.map((image, index) => (
+          <li key={image.id} className="relative h-24 w-32">
+            <img
+              src={buildFileUrl(image.imageUrl)}
+              alt={t("postImageManager.imageLabel", { index: index + 1 })}
+              className={`h-full w-full rounded-xl object-cover ${deletingImageId === image.id ? "opacity-40" : ""}`}
+            />
+            <button
+              type="button"
+              onClick={() => void handleDelete(image.id)}
+              disabled={deletingImageId !== null}
+              aria-label={`${t("common.delete")}: ${t("postImageManager.imageLabel", { index: index + 1 })}`}
+              className="absolute right-1.5 top-1.5 flex h-7 w-7 items-center justify-center rounded-lg bg-white text-[var(--text-primary)] hover:text-red-700 disabled:cursor-not-allowed"
             >
-              <img
-                src={buildFileUrl(image.imageUrl)}
-                alt={t("postImageManager.imageLabel", { index: index + 1 })}
-                className="h-44 w-full object-cover"
+              <ion-icon name="trash-outline" style={{ fontSize: "15px" }} />
+            </button>
+          </li>
+        ))}
+
+        {!atLimit && (
+          <li>
+            <label className="flex h-24 w-32 cursor-pointer flex-col items-center justify-center gap-1.5 rounded-xl border border-dashed border-[var(--text-secondary)]/50 text-sm font-medium text-[var(--text-primary)] hover:bg-[var(--bg-surface)] has-focus-visible:outline-2 has-focus-visible:outline-[var(--accent)]">
+              <ion-icon name="add-outline" style={{ fontSize: "20px" }} />
+              {isUploading ? t("postImageManager.uploading") : t("postImageManager.uploadButton")}
+              <input
+                type="file"
+                accept="image/*"
+                className="sr-only"
+                onChange={handleUpload}
+                disabled={isUploading}
               />
-
-              <div className="flex items-center justify-between gap-3 p-4">
-                <div>
-                  <p className="text-sm font-semibold text-[var(--text-primary)]">
-                    {t("postImageManager.imageLabel", { index: index + 1 })}
-                  </p>
-                  <p className="text-xs text-[var(--text-secondary)]">
-                    {t("postImageManager.imageNote")}
-                  </p>
-                </div>
-
-                <button
-                  type="button"
-                  onClick={() => handleDelete(image.id)}
-                  disabled={deletingImageId === image.id}
-                  className="inline-flex items-center justify-center rounded-xl border border-red-200 bg-white px-3 py-2 text-sm font-medium text-red-700 hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-60 transition"
-                >
-                  {deletingImageId === image.id ? t("common.deleting") : t("common.delete")}
-                </button>
-              </div>
-            </div>
-          ))}
-        </div>
-      ) : (
-        <div className="mt-6 rounded-xl border border-[var(--border)] bg-[var(--bg-surface)] px-4 py-3 text-sm text-[var(--text-secondary)]">
-          {t("postImageManager.noImages")}
-        </div>
-      )}
+            </label>
+          </li>
+        )}
+      </ul>
     </section>
   );
 }

@@ -2,9 +2,13 @@ import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { useParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { useAuth } from "../../context/AuthContext";
+import { getUserChats } from "../../api/chatApi";
+import { LLink } from "../../components/common/LLink";
 import { useToast } from "../../context/ToastContext";
 import { useLangNavigate } from "../../hooks/useLangPath";
 import { useChat } from "../../hooks/useChat";
+import type { ChatItem } from "../../types/chat";
+import { formatTime } from "../../utils/format";
 
 export default function ChatPage() {
   const { t } = useTranslation();
@@ -19,6 +23,7 @@ export default function ChatPage() {
     user?.id
   );
 
+  const [chat, setChat] = useState<ChatItem | null>(null);
   const [content, setContent] = useState("");
   const [isSending, setIsSending] = useState(false);
   const scrollRef = useRef<HTMLDivElement>(null);
@@ -29,6 +34,19 @@ export default function ChatPage() {
       navigate("/login");
     }
   }, [user]);
+
+  // The header names the person and the post. Messages work without it.
+  useEffect(() => {
+    let isCurrent = true;
+    getUserChats()
+      .then((chats) => {
+        if (isCurrent) setChat(chats.find((item) => item.id === chatId) ?? null);
+      })
+      .catch(() => {});
+    return () => {
+      isCurrent = false;
+    };
+  }, [chatId]);
 
   // Auto-scroll to bottom when messages change
   useEffect(() => {
@@ -62,261 +80,93 @@ export default function ChatPage() {
     isConnected && content.trim().length > 0 && !isOverLimit && !isSending;
 
   return (
-    <div
-      style={{
-        display: "flex",
-        flexDirection: "column",
-        height: "calc(100vh - 120px)",
-        minHeight: "500px",
-        borderRadius: "16px",
-        border: "1px solid var(--border)",
-        background: "var(--bg-card)",
-        overflow: "hidden",
-      }}
-    >
-      {/* Header */}
-      <div
-        style={{
-          display: "flex",
-          alignItems: "center",
-          gap: "12px",
-          padding: "16px 20px",
-          borderBottom: "1px solid var(--border)",
-          background: "var(--bg-card)",
-          flexShrink: 0,
-        }}
-      >
+    <div className="mx-auto flex h-[calc(100dvh-8rem)] min-h-[30rem] max-w-3xl flex-col overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--bg-card)]">
+      <header className="flex items-center gap-3 border-b border-[var(--border)] px-4 py-3 sm:px-5">
         <button
+          type="button"
           onClick={() => navigate("/chats")}
-          style={{
-            display: "inline-flex",
-            alignItems: "center",
-            justifyContent: "center",
-            width: "36px",
-            height: "36px",
-            borderRadius: "10px",
-            border: "1px solid var(--border)",
-            background: "var(--bg-surface)",
-            color: "var(--text-primary)",
-            cursor: "pointer",
-            flexShrink: 0,
-          }}
           aria-label={t("chatPage.back")}
+          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-[var(--text-primary)] hover:bg-[var(--bg-surface)]"
         >
-          <ion-icon name="arrow-back-outline" style={{ fontSize: "18px" }} />
+          <ion-icon name="arrow-back-outline" style={{ fontSize: "20px" }} />
         </button>
 
-        <h1
-          style={{
-            flex: 1,
-            margin: 0,
-            fontSize: "1.125rem",
-            fontWeight: 600,
-            color: "var(--text-primary)",
-            letterSpacing: "-0.01em",
-          }}
-        >
-          {t("chatPage.title")}
-        </h1>
-
-        {/* Connection status */}
-        <div
-          style={{
-            display: "flex",
-            alignItems: "center",
-            gap: "6px",
-            fontSize: "0.75rem",
-            color: "var(--text-secondary)",
-          }}
-        >
-          <span
-            style={{
-              width: "8px",
-              height: "8px",
-              borderRadius: "50%",
-              background: isConnected ? "#22c55e" : "#94a3b8",
-              flexShrink: 0,
-            }}
-          />
-          {isConnected ? t("chatPage.connected") : t("chatPage.connecting")}
+        <div className="min-w-0 flex-1">
+          <h1 className="truncate text-base font-semibold text-[var(--text-primary)]">
+            {chat?.otherUserFullName ?? t("chatPage.title")}
+          </h1>
+          {chat && (
+            <LLink
+              to={`/posts/${chat.itemPostSlug}`}
+              className="block truncate text-sm text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:underline"
+            >
+              {chat.itemPostTitle}
+            </LLink>
+          )}
         </div>
-      </div>
 
-      {/* Messages area */}
-      <div
-        ref={scrollRef}
-        style={{
-          flex: 1,
-          overflowY: "auto",
-          padding: "20px",
-          display: "flex",
-          flexDirection: "column",
-          gap: "12px",
-        }}
-      >
+        {!isConnected && (
+          <p role="status" className="shrink-0 text-sm text-[var(--text-secondary)]">
+            {t("chatPage.connecting")}
+          </p>
+        )}
+      </header>
+
+      <div ref={scrollRef} className="flex flex-1 flex-col gap-2 overflow-y-auto px-4 py-5 sm:px-5">
         {messages.length === 0 ? (
-          <div
-            style={{
-              flex: 1,
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "center",
-              color: "var(--text-secondary)",
-              fontSize: "0.875rem",
-              textAlign: "center",
-              padding: "40px 20px",
-            }}
-          >
-            {t("chatPage.empty")}
-          </div>
+          <p className="m-auto max-w-xs text-center text-[var(--text-secondary)]">{t("chatPage.empty")}</p>
         ) : (
-          messages.map((msg) => {
-            const isOwn = msg.senderId === user?.id;
-            const time = new Date(msg.sentAt).toLocaleTimeString([], {
-              hour: "2-digit",
-              minute: "2-digit",
-              hour12: false,
-            });
+          messages.map((message) => {
+            const isOwn = message.senderId === user?.id;
 
             return (
               <div
-                key={msg.id}
-                style={{
-                  display: "flex",
-                  flexDirection: "column",
-                  alignItems: isOwn ? "flex-end" : "flex-start",
-                }}
+                key={message.id}
+                className={`max-w-[80%] rounded-2xl px-4 py-2.5 sm:max-w-[70%] ${
+                  isOwn
+                    ? "self-end rounded-br-md bg-[var(--accent)] text-white"
+                    : "self-start rounded-bl-md bg-[var(--bg-surface)] text-[var(--text-primary)]"
+                }`}
               >
-                {!isOwn && (
-                  <span
-                    style={{
-                      fontSize: "0.7rem",
-                      fontWeight: 600,
-                      color: "var(--text-secondary)",
-                      marginBottom: "4px",
-                      paddingLeft: "4px",
-                    }}
-                  >
-                    {msg.senderFullName}
-                  </span>
-                )}
-                <div
-                  style={{
-                    maxWidth: "70%",
-                    padding: "10px 14px",
-                    borderRadius: isOwn
-                      ? "18px 18px 4px 18px"
-                      : "18px 18px 18px 4px",
-                    background: isOwn ? "var(--accent)" : "var(--bg-surface)",
-                    color: isOwn ? "#ffffff" : "var(--text-primary)",
-                    fontSize: "0.875rem",
-                    lineHeight: "1.5",
-                    wordBreak: "break-word",
-                    border: isOwn ? "none" : "1px solid var(--border)",
-                  }}
-                >
-                  <p style={{ margin: 0 }}>{msg.content}</p>
-                  <p
-                    style={{
-                      margin: "4px 0 0",
-                      fontSize: "0.7rem",
-                      opacity: 0.7,
-                      textAlign: isOwn ? "right" : "left",
-                    }}
-                  >
-                    {time}
-                  </p>
-                </div>
+                <p className="whitespace-pre-wrap text-[0.9375rem] leading-normal [overflow-wrap:anywhere]">
+                  {message.content}
+                </p>
+                <p className={`mt-0.5 text-xs ${isOwn ? "text-right text-white/85" : "text-[var(--text-secondary)]"}`}>
+                  {formatTime(message.sentAt)}
+                </p>
               </div>
             );
           })
         )}
       </div>
 
-      {/* Input bar */}
-      <div
-        style={{
-          padding: "12px 16px",
-          borderTop: "1px solid var(--border)",
-          background: "var(--bg-card)",
-          flexShrink: 0,
-        }}
-      >
-        <div
-          style={{
-            display: "flex",
-            alignItems: "flex-end",
-            gap: "10px",
-          }}
-        >
-          <div style={{ flex: 1, position: "relative" }}>
-            <textarea
-              value={content}
-              onChange={(e) => setContent(e.target.value)}
-              onKeyDown={handleKeyDown}
-              placeholder={t("chatPage.placeholder")}
-              rows={1}
-              style={{
-                width: "100%",
-                minHeight: "40px",
-                maxHeight: "96px",
-                padding: "10px 12px",
-                borderRadius: "12px",
-                border: `1px solid ${isOverLimit ? "#ef4444" : "var(--border)"}`,
-                background: "var(--bg-surface)",
-                color: "var(--text-primary)",
-                fontSize: "0.875rem",
-                lineHeight: "1.5",
-                resize: "none",
-                outline: "none",
-                fontFamily: "inherit",
-                boxSizing: "border-box",
-                overflowY: "auto",
-              }}
-            />
-          </div>
-
-          <div
-            style={{
-              display: "flex",
-              flexDirection: "column",
-              alignItems: "flex-end",
-              gap: "6px",
-              flexShrink: 0,
-            }}
+      <div className="border-t border-[var(--border)] p-3 sm:p-4">
+        <div className="flex items-end gap-2">
+          <textarea
+            value={content}
+            onChange={(e) => setContent(e.target.value)}
+            onKeyDown={handleKeyDown}
+            aria-label={t("chatPage.placeholder")}
+            aria-invalid={isOverLimit}
+            placeholder={t("chatPage.placeholder")}
+            rows={1}
+            className="field-sizing-content max-h-32 min-h-11 flex-1 resize-none rounded-xl border border-[var(--border)] bg-[var(--bg-card)] px-4 py-2.5 text-[0.9375rem] outline-none placeholder:text-[var(--text-secondary)] focus:border-[var(--accent)] aria-invalid:border-red-600"
+          />
+          <button
+            type="button"
+            onClick={() => void handleSend()}
+            disabled={!canSend}
+            aria-label={t("chatPage.send")}
+            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[var(--accent)] text-white hover:bg-[var(--accent-hover)] disabled:cursor-not-allowed disabled:bg-[var(--bg-surface)] disabled:text-[var(--text-secondary)]"
           >
-            <span
-              style={{
-                fontSize: "0.65rem",
-                color: isOverLimit ? "#ef4444" : "var(--text-secondary)",
-                lineHeight: 1,
-              }}
-            >
-              {content.length}/2000
-            </span>
-            <button
-              onClick={() => void handleSend()}
-              disabled={!canSend}
-              style={{
-                display: "inline-flex",
-                alignItems: "center",
-                justifyContent: "center",
-                width: "40px",
-                height: "40px",
-                borderRadius: "12px",
-                border: "none",
-                background: canSend ? "var(--accent)" : "var(--bg-surface)",
-                color: canSend ? "#ffffff" : "var(--text-secondary)",
-                cursor: canSend ? "pointer" : "not-allowed",
-                transition: "background 0.15s",
-                flexShrink: 0,
-              }}
-              aria-label="Send message"
-            >
-              <ion-icon name="send-outline" style={{ fontSize: "18px" }} />
-            </button>
-          </div>
+            <ion-icon name="send" style={{ fontSize: "18px" }} />
+          </button>
         </div>
+        {content.length > 1800 && (
+          <p className={`mt-1.5 text-right text-xs ${isOverLimit ? "text-red-700" : "text-[var(--text-secondary)]"}`}>
+            {content.length}/2000
+          </p>
+        )}
       </div>
     </div>
   );
