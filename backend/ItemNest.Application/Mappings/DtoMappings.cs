@@ -49,6 +49,20 @@ public static class DtoMappings
         IsRead = message.IsRead
     };
 
+    /// <summary>Requires <see cref="ItemClaim.Claimant"/> to be loaded.</summary>
+    public static ClaimDto ToDto(this ItemClaim claim, Guid? chatId) => new()
+    {
+        Id = claim.Id,
+        ItemPostId = claim.ItemPostId,
+        ChatId = chatId,
+        ClaimantId = claim.ClaimantId,
+        ClaimantFullName = claim.Claimant.FullName,
+        Details = claim.Details,
+        Reward = claim.Reward,
+        Status = claim.Status,
+        CreatedAt = claim.CreatedAt
+    };
+
     /// <summary>Requires the post's category, user and images to be loaded.</summary>
     public static ItemPostDto ToDto(this ItemPost post) => new()
     {

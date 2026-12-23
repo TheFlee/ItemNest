@@ -1,3 +1,5 @@
+import type { Claim } from "./claim";
+
 export interface ChatItem {
   id: string;
   itemPostId: string;
@@ -8,6 +10,8 @@ export interface ChatItem {
   lastMessage: string | null;
   lastMessageAt: string | null;
   unreadCount: number;
+  /** Set when one of the two said the found item is theirs. */
+  claim: Claim | null;
   createdAt: string;
 }
 

@@ -8,6 +8,7 @@ interface FormTextareaProps {
   rows?: number;
   required?: boolean;
   disabled?: boolean;
+  hint?: string;
 }
 
 export default function FormTextarea({
@@ -18,6 +19,7 @@ export default function FormTextarea({
   rows = 4,
   required,
   disabled,
+  hint,
 }: FormTextareaProps) {
   const id = useId();
 
@@ -34,8 +36,14 @@ export default function FormTextarea({
         rows={rows}
         required={required}
         disabled={disabled}
+        aria-describedby={hint ? `${id}-hint` : undefined}
         className="w-full resize-y rounded-xl border border-[var(--border)] bg-[var(--bg-card)] px-3.5 py-2.5 text-sm text-[var(--text-primary)] outline-none placeholder:text-[var(--text-secondary)] focus:border-[var(--accent)] disabled:cursor-not-allowed disabled:opacity-60"
       />
+      {hint && (
+        <p id={`${id}-hint`} className="mt-1.5 text-sm text-[var(--text-secondary)]">
+          {hint}
+        </p>
+      )}
     </div>
   );
 }

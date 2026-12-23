@@ -1,15 +1,24 @@
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { afterEach, expect, test, vi } from "vitest";
+import { getPostClaims } from "../../api/claimApi";
 import { getPostMatches, updatePost } from "../../api/itemPostApi";
 import PostDetailsPage from "./PostDetailsPage";
 
 let signedIn = false;
 let isOwner = false;
+let type = 0;
+
+const claim = {
+  id: "c1", itemPostId: "1", chatId: "chat1", claimantId: "u2", claimantFullName: "Aylin",
+  details: "A dog photo inside", reward: null, status: 0, createdAt: "2026-12-20T10:00:00Z",
+};
+
+vi.mock("../../api/claimApi", () => ({ getPostClaims: vi.fn(async () => []) }));
 
 vi.mock("../../api/itemPostApi", () => ({
   getPostBySlug: vi.fn(async () => ({
-    id: "1", slug: "lost-wallet", title: "Lost wallet", description: "Black leather", type: 0, status: 0, color: 1,
+    id: "1", slug: "lost-wallet", title: "Lost wallet", description: "Black leather", type, status: 0, color: 1,
     location: "Baku", eventDate: "2026-12-20T10:00:00Z", createdAt: "2026-12-20T10:00:00Z", categoryId: 1,
     categoryName: "Wallet", userFullName: "Test User", images: [], isOwner, isFavorited: false, reward: 50,
   })),
@@ -29,6 +38,7 @@ afterEach(() => {
   cleanup();
   signedIn = false;
   isOwner = false;
+  type = 0;
 });
 
 function openPost() {
@@ -104,4 +114,43 @@ test("marking a post as returned keeps its reward", async () => {
   fireEvent.click(await screen.findByRole("button", { name: "postDetails.actions.markAsReturned" }));
 
   expect(updatePost).toHaveBeenCalledWith("1", expect.objectContaining({ status: 1, reward: 50 }));
+});
+
+test("a signed-in visitor can say that a found item is theirs", async () => {
+  signedIn = true;
+  type = 1;
+  openPost();
+
+  fireEvent.click(await screen.findByRole("button", { name: "claim.action" }));
+
+  expect(screen.getByRole("button", { name: "claim.submit" })).not.toBeNull();
+});
+
+test("a lost item cannot be claimed", async () => {
+  signedIn = true;
+  openPost();
+
+  expect(await screen.findByRole("button", { name: "chat.startChat" })).not.toBeNull();
+  expect(screen.queryByRole("button", { name: "claim.action" })).toBeNull();
+});
+
+test("someone who already claimed sees the state instead of the form", async () => {
+  signedIn = true;
+  type = 1;
+  vi.mocked(getPostClaims).mockResolvedValueOnce([claim]);
+  openPost();
+
+  expect(await screen.findByText("claim.claimant.0")).not.toBeNull();
+  expect(screen.queryByRole("button", { name: "claim.action" })).toBeNull();
+  expect(screen.getByRole("button", { name: "claim.openChat" })).not.toBeNull();
+});
+
+test("the finder sees the claims on their post", async () => {
+  signedIn = true;
+  isOwner = true;
+  type = 1;
+  vi.mocked(getPostClaims).mockResolvedValueOnce([claim]);
+  openPost();
+
+  expect(await screen.findByText("A dog photo inside")).not.toBeNull();
 });

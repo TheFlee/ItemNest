@@ -60,7 +60,7 @@ export default function ResetPasswordPage() {
       ) : (
         <>
           <p className="mt-2 text-sm leading-6 break-words text-[var(--text-secondary)]">
-            {t("auth.reset.description", { email, interpolation: { escapeValue: false } })}
+            {t("auth.reset.description", { email })}
           </p>
           <form onSubmit={handleSubmit} className="mt-6 space-y-5">
             <FormInput

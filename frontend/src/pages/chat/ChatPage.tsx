@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next";
 import { useAuth } from "../../context/AuthContext";
 import { getUserChats } from "../../api/chatApi";
 import { LLink } from "../../components/common/LLink";
+import ClaimBar from "../../components/claims/ClaimBar";
 import { useToast } from "../../context/ToastContext";
 import { useLangNavigate } from "../../hooks/useLangPath";
 import { useChat } from "../../hooks/useChat";
@@ -17,7 +18,7 @@ export default function ChatPage() {
   const navigate = useLangNavigate();
   const { show } = useToast();
 
-  const { messages, isConnected, sendMessage } = useChat(
+  const { messages, isConnected, sendMessage, changedClaim, setChangedClaim } = useChat(
     chatId ?? "",
     token,
     user?.id
@@ -75,6 +76,7 @@ export default function ChatPage() {
     }
   }
 
+  const claim = changedClaim ?? chat?.claim;
   const isOverLimit = content.length > 2000;
   const canSend =
     isConnected && content.trim().length > 0 && !isOverLimit && !isSending;
@@ -111,6 +113,15 @@ export default function ChatPage() {
           </p>
         )}
       </header>
+
+      {chat && claim && (
+        <ClaimBar
+          claim={claim}
+          otherName={chat.otherUserFullName}
+          isClaimant={claim.claimantId === user?.id}
+          onChange={setChangedClaim}
+        />
+      )}
 
       <p className="border-b border-[var(--border)] bg-[var(--bg-surface)] px-4 py-2 text-sm text-[var(--text-secondary)] sm:px-5">
         {t("chatPage.safety")}

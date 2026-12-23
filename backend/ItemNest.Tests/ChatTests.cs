@@ -9,20 +9,6 @@ namespace ItemNest.Tests;
 [Collection(nameof(ApiCollection))]
 public class ChatTests(ApiFactory factory)
 {
-    private async Task<HubConnection> ConnectAsync(AuthResponseDto auth)
-    {
-        var connection = new HubConnectionBuilder()
-            .WithUrl(new Uri(factory.Server.BaseAddress, "/hubs/chat"), options =>
-            {
-                options.AccessTokenProvider = () => Task.FromResult<string?>(auth.Token);
-                options.HttpMessageHandlerFactory = _ => factory.Server.CreateHandler();
-                options.Transports = Microsoft.AspNetCore.Http.Connections.HttpTransportType.LongPolling;
-            })
-            .Build();
-        await connection.StartAsync();
-        return connection;
-    }
-
     [Fact]
     public async Task Message_ReachesOtherParticipantAndHistory()
     {
@@ -30,8 +16,8 @@ public class ChatTests(ApiFactory factory)
         var (finder, finderAuth) = await factory.SignUpAsync();
         var post = await owner.CreatePostAsync();
         var chat = await (await finder.PostAsJsonAsync("/api/chats", new { itemPostId = post.Id })).ReadAsync<ChatDto>();
-        await using var ownerHub = await ConnectAsync(ownerAuth);
-        await using var finderHub = await ConnectAsync(finderAuth);
+        await using var ownerHub = await factory.ConnectToChatAsync(ownerAuth);
+        await using var finderHub = await factory.ConnectToChatAsync(finderAuth);
         var received = new TaskCompletionSource<ChatMessageDto>();
         ownerHub.On<ChatMessageDto>("ReceiveMessage", received.SetResult);
         await ownerHub.InvokeAsync("JoinChat", chat.Id);
@@ -55,7 +41,7 @@ public class ChatTests(ApiFactory factory)
         var (outsider, outsiderAuth) = await factory.SignUpAsync();
         var post = await owner.CreatePostAsync();
         var chat = await (await finder.PostAsJsonAsync("/api/chats", new { itemPostId = post.Id })).ReadAsync<ChatDto>();
-        await using var hub = await ConnectAsync(outsiderAuth);
+        await using var hub = await factory.ConnectToChatAsync(outsiderAuth);
 
         Assert.Equal(HttpStatusCode.Forbidden, (await outsider.GetAsync($"/api/chats/{chat.Id}/messages")).StatusCode);
         await Assert.ThrowsAsync<HubException>(() => hub.InvokeAsync("JoinChat", chat.Id));

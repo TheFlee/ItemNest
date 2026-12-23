@@ -4,17 +4,21 @@ import { useLocation, useParams } from "react-router-dom";
 import { LLink } from "../../components/common/LLink";
 import { useLangNavigate } from "../../hooks/useLangPath";
 import { useReturnState } from "../../hooks/useReturnPath";
+import { getPostClaims } from "../../api/claimApi";
 import { getOrCreateChat } from "../../api/chatApi";
 import { addFavorite, removeFavorite } from "../../api/favoriteApi";
 import { deletePost, getPostBySlug, getPostMatches, updatePost } from "../../api/itemPostApi";
 import { createReport } from "../../api/reportApi";
 import { getCategoryIcon, getCategoryLabel } from "../../utils/category";
+import ClaimForm from "../../components/claims/ClaimForm";
+import ClaimList from "../../components/claims/ClaimList";
 import PageState from "../../components/common/PageState";
 import FormSelect from "../../components/forms/FormSelect";
 import FormTextarea from "../../components/forms/FormTextarea";
 import PostImageGallery from "../../components/posts/PostImageGallery";
 import PostImageManager from "../../components/posts/PostImageManager";
 import { useAuth } from "../../context/AuthContext";
+import type { Claim } from "../../types/claim";
 import type { ItemPost, MatchedItemPost, UpdatePostRequest } from "../../types/post";
 import { buildFileUrl } from "../../utils/api";
 import { getApiErrorMessage } from "../../utils/error";
@@ -44,6 +48,8 @@ export default function PostDetailsPage() {
 
   const [post, setPost] = useState<ItemPost | null>(null);
   const [matches, setMatches] = useState<MatchedItemPost[]>([]);
+  const [claims, setClaims] = useState<Claim[]>([]);
+  const [showClaimForm, setShowClaimForm] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
   const [isMatchesLoading, setIsMatchesLoading] = useState(false);
   const [isFavoriteSubmitting, setIsFavoriteSubmitting] = useState(false);
@@ -80,6 +86,20 @@ export default function PostDetailsPage() {
     }
     void loadMatches();
   }, [post?.id]);
+
+  const claimablePostId = isAuthenticated && post?.type === 1 ? post.id : undefined;
+
+  useEffect(() => {
+    let isCurrent = true;
+    setClaims([]);
+    setShowClaimForm(false);
+    if (claimablePostId) {
+      getPostClaims(claimablePostId)
+        .then((loaded) => { if (isCurrent) setClaims(loaded); })
+        .catch(() => {});
+    }
+    return () => { isCurrent = false; };
+  }, [claimablePostId]);
 
   function handleImagesChanged(updatedImages: ItemPost["images"]) {
     setPost((prev) => prev ? { ...prev, images: updatedImages, primaryImageUrl: updatedImages[0]?.imageUrl ?? "" } : prev);
@@ -164,6 +184,8 @@ export default function PostDetailsPage() {
   }
 
   const isLost = post.type === 0;
+  const myClaim = post.isOwner ? undefined : claims[0];
+  const canClaim = !isLost && post.status === 0 && !myClaim;
   const hasPhotos = post.images.length > 0;
   const swatch = getItemColorSwatch(post.color);
   const isOwnerBusy = statusSubmittingTo !== null || isDeletingPost;
@@ -326,13 +348,24 @@ export default function PostDetailsPage() {
 
               {isAuthenticated && !post.isOwner && (
                 <div className="mt-5 space-y-3">
+                  {canClaim && !showClaimForm && (
+                    <button type="button" onClick={() => setShowClaimForm(true)} className={primaryButton}>
+                      {t("claim.action")}
+                    </button>
+                  )}
+                  {canClaim && showClaimForm && <ClaimForm postId={post.id} />}
+                  {myClaim && (
+                    <p className="text-[0.9375rem] leading-normal text-[var(--text-primary)]">
+                      {t(`claim.claimant.${myClaim.status}`, { name: post.userFullName })}
+                    </p>
+                  )}
                   <button
                     type="button"
                     onClick={() => void handleChat()}
                     disabled={isChatStarting}
-                    className={primaryButton}
+                    className={canClaim ? secondaryButton : primaryButton}
                   >
-                    {isChatStarting ? t("common.loading") : t("chat.startChat")}
+                    {t(isChatStarting ? "common.loading" : myClaim ? "claim.openChat" : canClaim ? "claim.message" : "chat.startChat")}
                   </button>
                   <button
                     type="button"
@@ -363,7 +396,7 @@ export default function PostDetailsPage() {
 
               {!isAuthenticated && (
                 <LLink to="/login" state={returnState} className={`mt-5 ${primaryButton}`}>
-                  {t("postDetails.actions.loginToContact")}
+                  {t(canClaim ? "claim.login" : "postDetails.actions.loginToContact")}
                 </LLink>
               )}
 
@@ -404,6 +437,8 @@ export default function PostDetailsPage() {
               {post.description}
             </p>
           </section>
+
+          {post.isOwner && claims.length > 0 && <ClaimList claims={claims} />}
 
           {post.isOwner && (
             <PostImageManager itemPostId={post.id} images={post.images} onImagesChanged={handleImagesChanged} />

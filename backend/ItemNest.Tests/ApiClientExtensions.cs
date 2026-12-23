@@ -2,6 +2,7 @@ using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using ItemNest.Application.DTOs;
 using ItemNest.Domain.Enums;
+using Microsoft.AspNetCore.SignalR.Client;
 
 namespace ItemNest.Tests;
 
@@ -70,5 +71,33 @@ public static class ApiClientExtensions
             Reward = reward
         });
         return await response.ReadAsync<ItemPostDto>();
+    }
+
+    public static Task<HttpResponseMessage> SetStatusAsync(
+        this HttpClient client, ItemPostDto post, PostStatus status) =>
+        client.PutAsJsonAsync($"/api/itemposts/{post.Id}", new UpdateItemPostDto
+        {
+            Title = post.Title,
+            Description = post.Description,
+            Color = post.Color,
+            Location = post.Location,
+            EventDate = post.EventDate,
+            CategoryId = post.CategoryId,
+            Reward = post.Reward,
+            Status = status
+        });
+
+    public static async Task<HubConnection> ConnectToChatAsync(this ApiFactory factory, AuthResponseDto auth)
+    {
+        var connection = new HubConnectionBuilder()
+            .WithUrl(new Uri(factory.Server.BaseAddress, "/hubs/chat"), options =>
+            {
+                options.AccessTokenProvider = () => Task.FromResult<string?>(auth.Token);
+                options.HttpMessageHandlerFactory = _ => factory.Server.CreateHandler();
+                options.Transports = Microsoft.AspNetCore.Http.Connections.HttpTransportType.LongPolling;
+            })
+            .Build();
+        await connection.StartAsync();
+        return connection;
     }
 }

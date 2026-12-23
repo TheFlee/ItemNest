@@ -251,6 +251,46 @@ namespace ItemNest.Infrastructure.Migrations
                     b.ToTable("Favorites");
                 });
 
+            modelBuilder.Entity("ItemNest.Domain.Entities.ItemClaim", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("ClaimantId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Details")
+                        .IsRequired()
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)");
+
+                    b.Property<Guid>("ItemPostId")
+                        .HasColumnType("uuid");
+
+                    b.Property<int?>("Reward")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ClaimantId");
+
+                    b.HasIndex("ItemPostId")
+                        .IsUnique()
+                        .HasFilter("\"Status\" = 1");
+
+                    b.HasIndex("ItemPostId", "ClaimantId")
+                        .IsUnique();
+
+                    b.ToTable("ItemClaims");
+                });
+
             modelBuilder.Entity("ItemNest.Domain.Entities.ItemImage", b =>
                 {
                     b.Property<Guid>("Id")
@@ -590,6 +630,25 @@ namespace ItemNest.Infrastructure.Migrations
                     b.Navigation("ItemPost");
 
                     b.Navigation("User");
+                });
+
+            modelBuilder.Entity("ItemNest.Domain.Entities.ItemClaim", b =>
+                {
+                    b.HasOne("ItemNest.Domain.Entities.AppUser", "Claimant")
+                        .WithMany()
+                        .HasForeignKey("ClaimantId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("ItemNest.Domain.Entities.ItemPost", "ItemPost")
+                        .WithMany()
+                        .HasForeignKey("ItemPostId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Claimant");
+
+                    b.Navigation("ItemPost");
                 });
 
             modelBuilder.Entity("ItemNest.Domain.Entities.ItemImage", b =>

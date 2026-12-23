@@ -34,7 +34,7 @@ export default function ForgotPasswordPage() {
 
       {isSent ? (
         <div role="status" className="mt-3 space-y-3 text-base leading-7 text-[var(--text-primary)]">
-          <p>{t("auth.forgot.sent", { email: email.trim(), interpolation: { escapeValue: false } })}</p>
+          <p>{t("auth.forgot.sent", { email: email.trim() })}</p>
           <p className="text-[var(--text-secondary)]">{t("auth.forgot.spam")}</p>
         </div>
       ) : (
