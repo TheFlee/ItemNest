@@ -98,7 +98,7 @@ export default function MyPostsPage() {
           {visiblePosts.length === 0 ? (
             <PageState isEmpty emptyMessage={t("myPostsPage.emptyStatus")} />
           ) : (
-            <section className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
+            <section className="grid gap-x-6 gap-y-10 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
               {visiblePosts.map((post) => (
                 <PostCard key={post.id} post={post} showOwnerActions />
               ))}
