@@ -49,6 +49,20 @@ public static class DtoMappings
         IsRead = message.IsRead
     };
 
+    /// <summary>Requires <see cref="ItemClaim.Claimant"/> to be loaded.</summary>
+    public static ClaimDto ToDto(this ItemClaim claim, Guid? chatId) => new()
+    {
+        Id = claim.Id,
+        ItemPostId = claim.ItemPostId,
+        ChatId = chatId,
+        ClaimantId = claim.ClaimantId,
+        ClaimantFullName = claim.Claimant.FullName,
+        Details = claim.Details,
+        Reward = claim.Reward,
+        Status = claim.Status,
+        CreatedAt = claim.CreatedAt
+    };
+
     /// <summary>Requires the post's category, user and images to be loaded.</summary>
     public static ItemPostDto ToDto(this ItemPost post) => new()
     {
@@ -60,6 +74,8 @@ public static class DtoMappings
         Status = post.Status,
         Color = post.Color,
         Location = post.Location,
+        Latitude = post.Latitude,
+        Longitude = post.Longitude,
         EventDate = post.EventDate,
         CreatedAt = post.CreatedAt,
         UpdatedAt = post.UpdatedAt,
@@ -71,6 +87,13 @@ public static class DtoMappings
         Images = post.Images.Select(ToDto).ToList()
     };
 
+    /// <summary>
+    /// Three decimals are about 100 meters. Posts are public and people mark places such as their
+    /// own street, so the exact point is not kept.
+    /// </summary>
+    private static double? Approximate(double? degrees) =>
+        degrees is null ? null : Math.Round(degrees.Value, 3);
+
     public static ItemPost ToEntity(this CreateItemPostDto dto) => new()
     {
         Title = dto.Title,
@@ -79,6 +102,8 @@ public static class DtoMappings
         Status = PostStatus.Open,
         Color = dto.Color,
         Location = dto.Location,
+        Latitude = Approximate(dto.Latitude),
+        Longitude = Approximate(dto.Longitude),
         EventDate = dto.EventDate,
         CreatedAt = DateTimeOffset.UtcNow,
         CategoryId = dto.CategoryId,
@@ -91,6 +116,8 @@ public static class DtoMappings
         post.Description = dto.Description;
         post.Color = dto.Color;
         post.Location = dto.Location;
+        post.Latitude = Approximate(dto.Latitude);
+        post.Longitude = Approximate(dto.Longitude);
         post.EventDate = dto.EventDate;
         post.CategoryId = dto.CategoryId;
         post.Reward = post.Type == PostType.Lost ? dto.Reward : null;

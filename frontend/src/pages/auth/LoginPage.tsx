@@ -1,6 +1,7 @@
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import GoogleLoginButton from "../../components/auth/GoogleLoginButton";
+import { isPasswordResetAvailable } from "../../api/authApi";
 import { useAuth } from "../../context/AuthContext";
 import { getApiErrorMessage } from "../../utils/error";
 import { useLangNavigate } from "../../hooks/useLangPath";
@@ -20,6 +21,11 @@ export default function LoginPage() {
 
   const [errorMessage, setErrorMessage] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [canResetPassword, setCanResetPassword] = useState(false);
+
+  useEffect(() => {
+    isPasswordResetAvailable().then(setCanResetPassword, () => setCanResetPassword(false));
+  }, []);
 
   async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -102,6 +108,11 @@ export default function LoginPage() {
             <label className="block text-sm font-medium text-[var(--text-primary)]">
               {t("auth.login.password")}
             </label>
+            {canResetPassword && (
+              <LLink to="/forgot-password" className="text-sm font-medium text-[var(--accent)] hover:underline">
+                {t("auth.forgot.link")}
+              </LLink>
+            )}
           </div>
 
           <input

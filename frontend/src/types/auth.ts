@@ -22,3 +22,14 @@ export interface RegisterRequest {
 export interface GoogleLoginRequest {
   idToken: string;
 }
+
+export interface ForgotPasswordRequest {
+  email: string;
+  language: string;
+}
+
+export interface ResetPasswordRequest {
+  email: string;
+  token: string;
+  newPassword: string;
+}

@@ -5,6 +5,8 @@ export interface CurrentUser {
   roles: string[];
   isBlocked: boolean;
   createdAt: string;
+  /** Items returned to other people. */
+  returnedCount: number;
 }
 
 export interface UpdateMyEmailRequest {

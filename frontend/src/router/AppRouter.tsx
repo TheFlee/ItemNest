@@ -6,6 +6,8 @@ import AdminLayout from "../layouts/AdminLayout";
 import AuthLayout from "../layouts/AuthLayout";
 import MainLayout from "../layouts/MainLayout";
 import LoginPage from "../pages/auth/LoginPage";
+import ForgotPasswordPage from "../pages/auth/ForgotPasswordPage";
+import ResetPasswordPage from "../pages/auth/ResetPasswordPage";
 import RegisterPage from "../pages/auth/RegisterPage";
 import AdminDashboardPage from "../pages/admin/AdminDashboardPage";
 import AdminPostsPage from "../pages/admin/AdminPostsPage";
@@ -20,6 +22,7 @@ import EditPostPage from "../pages/posts/EditPostPage";
 import HomePage from "../pages/posts/HomePage";
 import MyPostsPage from "../pages/posts/MyPostsPage";
 import PostDetailsPage from "../pages/posts/PostDetailsPage";
+import PrivacyPage from "../pages/privacy/PrivacyPage";
 import MyReportsPage from "../pages/reports/MyReportsPage";
 import ChatsPage from "../pages/chat/ChatsPage";
 import ChatPage from "../pages/chat/ChatPage";
@@ -43,11 +46,14 @@ export default function AppRouter() {
           <Route element={<MainLayout />}>
             <Route index element={<Page titleKey="nav.home"><HomePage /></Page>} />
             <Route path="posts/:slug" element={<PostDetailsPage />} />
+            <Route path="privacy" element={<Page titleKey="privacyPage.title"><PrivacyPage /></Page>} />
           </Route>
 
           <Route element={<AuthLayout />}>
             <Route path="login" element={<Page titleKey="nav.login"><LoginPage /></Page>} />
             <Route path="register" element={<Page titleKey="nav.register"><RegisterPage /></Page>} />
+            <Route path="forgot-password" element={<Page titleKey="auth.forgot.title"><ForgotPasswordPage /></Page>} />
+            <Route path="reset-password" element={<Page titleKey="auth.reset.title"><ResetPasswordPage /></Page>} />
           </Route>
 
           <Route element={<ProtectedRoute />}>

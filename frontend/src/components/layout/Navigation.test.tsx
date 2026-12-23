@@ -75,11 +75,11 @@ test("the phone menu closes after choosing a page", () => {
 
 test("the footer offers login only to guests", () => {
   show(<Footer />, null);
-  expect(links()).toEqual(["/en", "/en/login", "/en/register"]);
+  expect(links()).toEqual(["/en", "/en/login", "/en/register", "/en/privacy"]);
   cleanup();
 
   show(<Footer />, ["User"]);
-  expect(links()).toEqual(["/en", "/en/my-posts", "/en/chats", "/en/create-post"]);
+  expect(links()).toEqual(["/en", "/en/my-posts", "/en/chats", "/en/create-post", "/en/privacy"]);
 });
 
 test("Browse is marked as the current page on the home address", () => {

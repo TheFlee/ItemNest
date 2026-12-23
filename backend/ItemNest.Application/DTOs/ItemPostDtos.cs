@@ -54,6 +54,18 @@ public class CreateItemPostDto
     /// </summary>
     /// <example>50</example>
     public int? Reward { get; set; }
+
+    /// <summary>
+    /// Point on the map, empty when none was marked. Rounded to about 100 meters when saved.
+    /// </summary>
+    /// <example>40.409</example>
+    public double? Latitude { get; set; }
+
+    /// <summary>
+    /// Always set together with Latitude.
+    /// </summary>
+    /// <example>49.867</example>
+    public double? Longitude { get; set; }
 }
 
 /// <summary>
@@ -104,10 +116,27 @@ public class UpdateItemPostDto
     public int? Reward { get; set; }
 
     /// <summary>
+    /// Point on the map, empty when none was marked. Rounded to about 100 meters when saved.
+    /// </summary>
+    /// <example>40.409</example>
+    public double? Latitude { get; set; }
+
+    /// <summary>
+    /// Always set together with Latitude.
+    /// </summary>
+    /// <example>49.867</example>
+    public double? Longitude { get; set; }
+
+    /// <summary>
     /// Updated status of the post.
     /// </summary>
     /// <example>Returned</example>
     public PostStatus? Status { get; set; }
+
+    /// <summary>
+    /// Who brought a lost item back. Must have written to the owner about this post.
+    /// </summary>
+    public Guid? ReturnedByUserId { get; set; }
 }
 
 /// <summary>
@@ -194,6 +223,18 @@ public class ItemPostDto
     public int? Reward { get; set; }
 
     /// <summary>
+    /// Point on the map, empty when none was marked. Rounded to about 100 meters when saved.
+    /// </summary>
+    /// <example>40.409</example>
+    public double? Latitude { get; set; }
+
+    /// <summary>
+    /// Always set together with Latitude.
+    /// </summary>
+    /// <example>49.867</example>
+    public double? Longitude { get; set; }
+
+    /// <summary>
     /// Name of the category.
     /// </summary>
     /// <example>Wallet</example>
@@ -210,6 +251,12 @@ public class ItemPostDto
     /// </summary>
     /// <example>Firudin Hesenli</example>
     public string UserFullName { get; set; } = string.Empty;
+
+    /// <summary>
+    /// How many items the post owner has returned to other people. Filled only when one post is requested.
+    /// </summary>
+    /// <example>3</example>
+    public int UserReturnedCount { get; set; }
 
     /// <summary>
     /// URL of the primary image attached to the post.
@@ -259,4 +306,24 @@ public class ItemPostFilterDto
     public string SortBy { get; set; } = "createdAt";
     public string SortDirection { get; set; } = "desc";
 
+}
+
+/// <summary>
+/// A post as shown on the map.
+/// </summary>
+public class MapPostDto
+{
+    public Guid Id { get; set; }
+    public string Slug { get; set; } = string.Empty;
+    public string Title { get; set; } = string.Empty;
+    public PostType Type { get; set; }
+    public string Location { get; set; } = string.Empty;
+
+    /// <summary>
+    /// In manats.
+    /// </summary>
+    public int? Reward { get; set; }
+
+    public double Latitude { get; set; }
+    public double Longitude { get; set; }
 }

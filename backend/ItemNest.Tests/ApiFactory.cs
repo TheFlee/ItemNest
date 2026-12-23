@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using ItemNest.Application.Interfaces;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
@@ -15,6 +16,10 @@ public class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
 
     private readonly PostgreSqlContainer _postgres = new PostgreSqlBuilder("postgres:17-alpine").Build();
 
+    public const string PublicUrl = "https://itemnest.test";
+
+    public FakeEmailSender Emails { get; } = new();
+
     public string WebRoot { get; } = Directory.CreateTempSubdirectory("itemnest-tests-").FullName;
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)
@@ -22,6 +27,7 @@ public class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
         builder.UseEnvironment("Production");
         builder.UseWebRoot(WebRoot);
         builder.UseSetting("ConnectionStrings:DefaultConnection", _postgres.GetConnectionString());
+        builder.UseSetting("App:PublicUrl", PublicUrl);
         builder.UseSetting("Database:ApplyMigrations", "true");
         builder.UseSetting("Jwt:Key", "integration-test-signing-key-32-characters-min");
         builder.UseSetting("Jwt:Issuer", "tests");
@@ -34,7 +40,10 @@ public class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
         builder.UseSetting("RateLimiting:AuthRequestsPerMinute", "100000");
 
         builder.ConfigureTestServices(services =>
-            services.AddSingleton<IGoogleTokenValidator, FakeGoogleTokenValidator>());
+        {
+            services.AddSingleton<IGoogleTokenValidator, FakeGoogleTokenValidator>();
+            services.AddSingleton<IEmailSender>(Emails);
+        });
     }
 
     public Task InitializeAsync() => _postgres.StartAsync();
@@ -52,6 +61,23 @@ public class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
         public Task<GoogleUserInfo> ValidateAsync(string idToken, string clientId) =>
             Task.FromResult(new GoogleUserInfo(idToken, EmailVerified: true, "Google User"));
     }
+}
+
+/// <summary>Keeps emails instead of sending them.</summary>
+public class FakeEmailSender : IEmailSender
+{
+    private readonly ConcurrentQueue<(string To, string Subject, string Body)> _sent = new();
+
+    public bool IsConfigured => true;
+
+    public Task SendAsync(string to, string subject, string body)
+    {
+        _sent.Enqueue((to, subject, body));
+        return Task.CompletedTask;
+    }
+
+    public List<(string To, string Subject, string Body)> SentTo(string address) =>
+        _sent.Where(x => x.To == address).ToList();
 }
 
 [CollectionDefinition(nameof(ApiCollection))]

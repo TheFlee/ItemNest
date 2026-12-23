@@ -1,4 +1,5 @@
 ﻿using ItemNest.Domain.Entities;
+using ItemNest.Domain.Enums;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
@@ -17,7 +18,8 @@ public class ItemNestDbContext : IdentityDbContext<AppUser, IdentityRole<Guid>, 
     public DbSet<ItemImage> ItemImages => Set<ItemImage>();
     public DbSet<Favorite> Favorites => Set<Favorite>();
     public DbSet<Report> Reports => Set<Report>();
-public DbSet<Chat> Chats => Set<Chat>();
+    public DbSet<ItemClaim> ItemClaims => Set<ItemClaim>();
+    public DbSet<Chat> Chats => Set<Chat>();
     public DbSet<ChatMessage> ChatMessages => Set<ChatMessage>();
 
     protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)
@@ -110,6 +112,11 @@ public DbSet<Chat> Chats => Set<Chat>();
                   .HasForeignKey(x => x.UserId)
                   .OnDelete(DeleteBehavior.Cascade);
 
+            entity.HasOne<AppUser>()
+                  .WithMany()
+                  .HasForeignKey(x => x.ReturnedByUserId)
+                  .OnDelete(DeleteBehavior.SetNull);
+
             entity.HasOne(x => x.Category)
                   .WithMany(x => x.ItemPosts)
                   .HasForeignKey(x => x.CategoryId)
@@ -198,6 +205,29 @@ public DbSet<Chat> Chats => Set<Chat>();
 
             entity.HasIndex(x => new { x.ReporterUserId, x.ItemPostId })
                   .IsUnique();
+        });
+
+        builder.Entity<ItemClaim>(entity =>
+        {
+            entity.Property(x => x.Details).HasMaxLength(1000);
+
+            entity.HasOne(x => x.ItemPost)
+                .WithMany()
+                .HasForeignKey(x => x.ItemPostId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            entity.HasOne(x => x.Claimant)
+                .WithMany()
+                .HasForeignKey(x => x.ClaimantId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            entity.HasIndex(x => new { x.ItemPostId, x.ClaimantId })
+                .IsUnique();
+
+            // One accepted claim per post.
+            entity.HasIndex(x => x.ItemPostId)
+                .IsUnique()
+                .HasFilter($"\"Status\" = {(int)ClaimStatus.Accepted}");
         });
 
         builder.Entity<Chat>(entity =>

@@ -11,6 +11,12 @@ public class ChatDto
     public string? LastMessage { get; set; }
     public DateTimeOffset? LastMessageAt { get; set; }
     public int UnreadCount { get; set; }
+
+    /// <summary>
+    /// Set when one of the two said the found item is theirs.
+    /// </summary>
+    public ClaimDto? Claim { get; set; }
+
     public DateTimeOffset CreatedAt { get; set; }
 }
 

@@ -28,6 +28,8 @@ public class CreateItemPostDtoValidator : AbstractValidator<CreateItemPostDto>
         RuleFor(x => x.Reward)
             .InclusiveBetween(1, 100_000).WithMessage("Reward must be between 1 and 100000.");
 
+        this.AddMapPointRules(x => x.Latitude, x => x.Longitude);
+
         RuleFor(x => x.Type)
             .IsInEnum().WithMessage("Invalid post type.");
 
@@ -63,6 +65,8 @@ public class UpdateItemPostDtoValidator : AbstractValidator<UpdateItemPostDto>
 
         RuleFor(x => x.Color)
             .IsInEnum().WithMessage("Invalid item color.");
+
+        this.AddMapPointRules(x => x.Latitude, x => x.Longitude);
 
         RuleFor(x => x.Status)
             .NotNull().WithMessage("Status is required.")

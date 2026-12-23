@@ -105,6 +105,6 @@ app.UseAuthorization();
 
 app.MapControllers();
 app.MapHub<ChatHub>("/hubs/chat");
-app.MapFallbackToFile("index.html", staticFiles);
+app.MapFrontend();
 
 app.Run();

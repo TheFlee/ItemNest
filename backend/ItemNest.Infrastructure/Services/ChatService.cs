@@ -102,6 +102,13 @@ public class ChatService : IChatService
             .Select(g => new { ChatId = g.Key, Count = g.Count() })
             .ToDictionaryAsync(x => x.ChatId, x => x.Count);
 
+        var postIds = chats.Select(x => x.ItemPostId).ToList();
+        var claims = await _context.ItemClaims
+            .AsNoTracking()
+            .Include(x => x.Claimant)
+            .Where(x => postIds.Contains(x.ItemPostId) && (x.ClaimantId == userId || x.ItemPost.UserId == userId))
+            .ToDictionaryAsync(x => (x.ItemPostId, x.ClaimantId));
+
         var lastMessageMap = lastMessages.ToDictionary(x => x.ChatId);
 
         return chats
@@ -122,6 +129,7 @@ public class ChatService : IChatService
                     LastMessage = lastMsg?.Content,
                     LastMessageAt = lastMsg?.SentAt,
                     UnreadCount = unreadCounts.GetValueOrDefault(x.Id, 0),
+                    Claim = claims.GetValueOrDefault((x.ItemPostId, x.InitiatorUserId))?.ToDto(x.Id),
                     CreatedAt = x.CreatedAt
                 };
             })
@@ -231,6 +239,11 @@ public class ChatService : IChatService
         var unreadCount = await _context.ChatMessages
             .CountAsync(x => x.ChatId == chatId && x.SenderId != currentUserId && !x.IsRead);
 
+        var claim = await _context.ItemClaims
+            .AsNoTracking()
+            .Include(x => x.Claimant)
+            .FirstOrDefaultAsync(x => x.ItemPostId == chat.ItemPostId && x.ClaimantId == chat.InitiatorUserId);
+
         return new ChatDto
         {
             Id = chat.Id,
@@ -242,6 +255,7 @@ public class ChatService : IChatService
             LastMessage = lastMsg?.Content,
             LastMessageAt = lastMsg?.SentAt,
             UnreadCount = unreadCount,
+            Claim = claim?.ToDto(chat.Id),
             CreatedAt = chat.CreatedAt
         };
     }

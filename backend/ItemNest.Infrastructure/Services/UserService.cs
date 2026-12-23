@@ -42,7 +42,8 @@ public class UserService : IUserService
             Email = user.Email ?? string.Empty,
             Roles = roles.ToList(),
             IsBlocked = user.IsBlocked,
-            CreatedAt = user.CreatedAt
+            CreatedAt = user.CreatedAt,
+            ReturnedCount = await _context.CountReturnedAsync(userId)
         };
     }
 

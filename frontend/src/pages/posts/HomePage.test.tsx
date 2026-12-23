@@ -1,11 +1,14 @@
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
-import { getPosts } from "../../api/itemPostApi";
+import { getMapPosts, getPosts } from "../../api/itemPostApi";
 import type { PostFilterParams } from "../../types/post";
 import HomePage from "./HomePage";
 
-vi.mock("../../api/itemPostApi", () => ({ getPosts: vi.fn() }));
+vi.mock("../../api/itemPostApi", () => ({ getPosts: vi.fn(), getMapPosts: vi.fn() }));
+vi.mock("../../components/map/PostsMap", () => ({
+  default: ({ posts, totalCount }: { posts: object[]; totalCount: number }) => <p>{`map ${posts.length}/${totalCount}`}</p>,
+}));
 vi.mock("../../api/categoryApi", () => ({ getCategories: vi.fn(async () => [{ id: 3, name: "Keys" }]) }));
 vi.mock("../../context/AuthContext", () => ({ useAuth: () => ({ user: null }) }));
 vi.mock("react-i18next", async (importOriginal) => {
@@ -149,4 +152,27 @@ test("the reward and found filters replace each other", async () => {
   await waitFor(() =>
     expect(getPosts).toHaveBeenLastCalledWith(expect.objectContaining({ hasReward: undefined, type: 1 }))
   );
+});
+
+test("the map shows the same search and stays open when a filter changes", async () => {
+  vi.mocked(getPosts).mockResolvedValue(page("any") as never);
+  vi.mocked(getMapPosts).mockResolvedValue([{ id: "1" }] as never);
+  openHome("/en?search=wallet");
+  await screen.findByText("any");
+  expect(getMapPosts).not.toHaveBeenCalled();
+
+  fireEvent.click(screen.getByRole("button", { name: "map.show" }));
+
+  expect(await screen.findByText("map 1/45")).not.toBeNull();
+  expect(screen.queryByText("any")).toBeNull();
+  expect(getMapPosts).toHaveBeenLastCalledWith(expect.objectContaining({ searchTerm: "wallet" }));
+
+  fireEvent.click(screen.getByRole("button", { name: "common.withReward" }));
+
+  await waitFor(() => expect(getMapPosts).toHaveBeenLastCalledWith(expect.objectContaining({ hasReward: true })));
+  expect(await screen.findByText("map 1/45")).not.toBeNull();
+
+  fireEvent.click(screen.getByRole("button", { name: "map.showList" }));
+
+  expect(await screen.findByText("any")).not.toBeNull();
 });

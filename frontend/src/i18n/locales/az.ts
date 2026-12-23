@@ -68,6 +68,26 @@ const az = {
       alreadyHaveAccount: "Artıq hesabınız var?",
       login: "Daxil ol",
     },
+    forgot: {
+      link: "Şifrəni unutmusunuz?",
+      title: "Şifrəni yeniləyin",
+      description: "E-poçtunuzu yazın, yeni şifrə təyin etmək üçün link göndərək.",
+      submit: "Link göndər",
+      submitting: "Göndərilir...",
+      sentTitle: "E-poçtunuzu yoxlayın",
+      sent: "{{email}} ünvanı ilə hesab varsa, link göndərildi. Link 1 saat işləyir.",
+      spam: "Bir neçə dəqiqəyə gəlməsə, spam qovluğuna baxın.",
+      backToLogin: "Girişə qayıt",
+    },
+    reset: {
+      title: "Yeni şifrə təyin edin",
+      description: "Hesab: {{email}}. Bütün digər cihazlarda hesabdan çıxış ediləcək.",
+      newPassword: "Yeni şifrə",
+      confirmPassword: "Yeni şifrəni təkrar yazın",
+      submit: "Şifrəni yadda saxla",
+      brokenLink: "Link tam deyil. Onu məktubdan yenidən açın və ya yeni link istəyin.",
+      newLink: "Yeni link al",
+    },
     googleNotConfigured: "Google ilə giriş hələ konfiqurasiya edilməyib.",
   },
   common: {
@@ -228,6 +248,13 @@ const az = {
     gold: "Qızılı",
   },
   postDetails: {
+    returned: {
+      count_one: "{{count}} əşya qaytarıb",
+      count_other: "{{count}} əşya qaytarıb",
+      question: "Əşyanı kim qaytardı?",
+      hint: "Bu, onun profilində qaytardığı əşyaların sayına əlavə olunacaq.",
+      nobody: "Başqası və ya özüm tapdım",
+    },
     posted: "Yerləşdirilib: {{time}}",
     descriptionTitle: "Təsvir",
     backToPosts: "Elanlara qayıt",
@@ -285,6 +312,101 @@ const az = {
     empty: {
       postNotFound: "Elan tapılmadı.",
     },
+  },
+  claim: {
+    action: "Bu mənimdir",
+    login: "Sizindirsə, daxil olun",
+    message: "Sual ver",
+    formTitle: "Sizin olduğunu tapan şəxsə necə sübut edərsiniz?",
+    details: "Yalnız sahibinin bildiyi bir şey",
+    detailsPlaceholder: "İçində nə var, cızıq, yazı, ekrandakı şəkil...",
+    detailsHint: "Bunu yalnız tapan şəxs görür. Hər elan üçün bir dəfə göndərmək olar. Kart nömrəsi və ya şifrə yazmayın.",
+    reward: "Tapan şəxsə mükafat, manatla (istəyə bağlı)",
+    rewardHint: "Əşyanı geri alanda özünüz ödəyirsiniz.",
+    submit: "Tapan şəxsə göndər",
+    openChat: "Yazışmanı aç",
+    listTitle: "Əşyanın onların olduğunu deyənlər",
+    offers: "{{amount}} ₼ təklif edir",
+    accept: "Onundur",
+    decline: "Onun deyil",
+    status: {
+      0: "Cavab gözləyir",
+      1: "Təsdiqlənib",
+      2: "Rədd edilib",
+    },
+    finder: {
+      0: "{{name}} bu əşyanın onun olduğunu deyir. Təsvir uyğun gəlir?",
+      1: "Əşyanın sahibinin {{name}} olduğunu təsdiqlədiniz. Təhvil verəndən sonra elanı qaytarılıb kimi qeyd edin.",
+      2: "Əşyanın sahibinin {{name}} olmadığını bildirdiniz.",
+    },
+    claimant: {
+      0: "Bu əşyanın sizin olduğunu bildirdiniz. {{name}} hələ cavab verməyib.",
+      1: "{{name}} əşyanın sizin olduğunu təsdiqlədi. Harada görüşəcəyinizi burada razılaşdırın.",
+      2: "{{name}} əşyanın sizin olmadığını bildirdi.",
+    },
+  },
+  privacyPage: {
+    title: "Məxfilik",
+    updated: "Son dəyişiklik: {{date}}",
+    sections: [
+      {
+        title: "Hamının gördüyü məlumatlar",
+        points: [
+          "Elanlarınız: başlıq, təsvir, yer, tarix, şəkillər və mükafat.",
+          "Adınız və neçə əşya qaytardığınız.",
+          "Xəritədə yer qeyd etsəniz, onun təxmini ətrafı. Dəqiq nöqtə saxlanılmır.",
+          "Şəkillər yüklədiyiniz kimi dərc olunur. Telefonla çəkilən şəkildə çəkildiyi yer barədə məlumat ola bilər. Kamerada məkan məlumatını söndürün və ya şəklin ekran görüntüsünü yükləyin.",
+        ],
+      },
+      {
+        title: "Yalnız sizin və qarşı tərəfin gördüyü məlumatlar",
+        points: [
+          "Yazışmalar və tapılan əşyanın sizin olduğunu bildirərkən yazdıqlarınız.",
+          "Mesajlar 60 gündən sonra silinir. Tapılan əşya barədə yazdığınız isə elan silinənə qədər qalır.",
+          "Mesajlar uçdan-uca şifrələnmir: serveri idarə edən şəxsin onları oxumağa texniki imkanı var. Kart nömrəsi, şifrə və ya sənəd şəkli göndərməyin.",
+        ],
+      },
+      {
+        title: "Hesabınız barədə saxladıqlarımız",
+        points: [
+          "Adınız və e-poçt ünvanınız. E-poçt ünvanınızı başqaları görmür.",
+          "Şifrəniz heç kimin oxuya bilmədiyi formada. Google ilə daxil olsanız, yalnız adınızı və e-poçt ünvanınızı alırıq.",
+          "Yadda saxladığınız elanlar və göndərdiyiniz şikayətlər. Şikayəti kimin göndərdiyini administratorlar görür.",
+        ],
+      },
+      {
+        title: "Brauzerinizdə qalanlar",
+        points: [
+          "Girişiniz və seçdiyiniz dil. Reklam və ziyarətçi izləmə yoxdur.",
+        ],
+      },
+      {
+        title: "Digər şirkətlər",
+        points: [
+          "Şəkillər Cloudflare-də saxlanılır.",
+          "Şriftlər və Google ilə giriş Google-dan, ikonlar jsDelivr-dən, xəritə OpenStreetMap-dən gəlir. Brauzeriniz bunları birbaşa onlardan yükləyir, ona görə IP ünvanınızı görə bilərlər.",
+          "Məlumatlarınızı başqa heç kimə satmırıq və vermirik.",
+        ],
+      },
+      {
+        title: "Məlumatların silinməsi",
+        points: [
+          "Elanınızı istənilən vaxt silə bilərsiniz. Şəkilləri və onunla bağlı bütün mesajlar da silinir.",
+          "Bütün hesabı silmək üçün hələ düymə yoxdur.",
+        ],
+      },
+    ],
+  },
+  map: {
+    label: "Xəritə",
+    show: "Xəritə",
+    showList: "Siyahı",
+    mark: "Xəritədə qeyd et",
+    markHint: "Hadisənin baş verdiyi yerə klikləyin. Başqaları yalnız təxmini ərazini görür.",
+    remove: "Xəritədən sil",
+    area: "Təxmini ərazi",
+    coverage: "{{total}} elandan {{shown}} elanın xəritədə yeri var.",
+    failed: "Xəritəni yükləmək olmadı. Səhifəni yeniləyin.",
   },
   accountPage: {
     empty: "İstifadəçi məlumatlarını yükləmək olmadı.",

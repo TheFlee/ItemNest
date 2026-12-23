@@ -94,3 +94,54 @@ public class GoogleLoginDto
     /// </summary>
     public string IdToken { get; set; } = string.Empty;
 }
+
+/// <summary>
+/// Tells whether this server can email password reset links.
+/// </summary>
+public class PasswordResetStatusDto
+{
+    /// <summary>
+    /// False when the server has no mail settings.
+    /// </summary>
+    public bool IsAvailable { get; set; }
+}
+
+/// <summary>
+/// Request model for getting a password reset link by email.
+/// </summary>
+public class ForgotPasswordDto
+{
+    /// <summary>
+    /// Email address of the account.
+    /// </summary>
+    /// <example>firidun@example.com</example>
+    public string Email { get; set; } = string.Empty;
+
+    /// <summary>
+    /// Language of the email: en or az.
+    /// </summary>
+    /// <example>az</example>
+    public string Language { get; set; } = "en";
+}
+
+/// <summary>
+/// Request model for setting a new password with an emailed token.
+/// </summary>
+public class ResetPasswordDto
+{
+    /// <summary>
+    /// Email address from the link.
+    /// </summary>
+    /// <example>firidun@example.com</example>
+    public string Email { get; set; } = string.Empty;
+
+    /// <summary>
+    /// Token from the link.
+    /// </summary>
+    public string Token { get; set; } = string.Empty;
+
+    /// <summary>
+    /// The new password.
+    /// </summary>
+    public string NewPassword { get; set; } = string.Empty;
+}

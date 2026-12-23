@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import * as signalR from '@microsoft/signalr';
 import type { ChatMessageItem } from '../types/chat';
+import type { Claim } from '../types/claim';
 import { getChatMessages } from '../api/chatApi';
 
 function retryDelay(attempt: number): number {
@@ -18,6 +19,7 @@ function mergeMessages(history: ChatMessageItem[], live: ChatMessageItem[]): Cha
 export function useChat(chatId: string, token: string | null, currentUserId: string | undefined) {
   const [messages, setMessages] = useState<ChatMessageItem[]>([]);
   const [isConnected, setIsConnected] = useState(false);
+  const [changedClaim, setChangedClaim] = useState<Claim | null>(null);
   const connectionRef = useRef<signalR.HubConnection | null>(null);
 
   useEffect(() => {
@@ -44,6 +46,8 @@ export function useChat(chatId: string, token: string | null, currentUserId: str
         connection.invoke('MarkRead', chatId).catch(console.error);
       }
     });
+
+    connection.on('ClaimChanged', setChangedClaim);
 
     connection.on('MessagesRead', () => {
       setMessages((prev) => prev.map((m) => ({ ...m, isRead: true })));
@@ -89,6 +93,7 @@ export function useChat(chatId: string, token: string | null, currentUserId: str
       connection.stop().catch(console.error);
       setIsConnected(false);
       setMessages([]);
+      setChangedClaim(null);
     };
   }, [chatId, token, currentUserId]);
 
@@ -104,5 +109,5 @@ export function useChat(chatId: string, token: string | null, currentUserId: str
     [chatId]
   );
 
-  return { messages, isConnected, sendMessage };
+  return { messages, isConnected, sendMessage, changedClaim, setChangedClaim };
 }

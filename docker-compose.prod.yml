@@ -13,6 +13,7 @@ services:
     environment:
       ASPNETCORE_ENVIRONMENT: Production
       ASPNETCORE_URLS: http://+:8080
+      App__PublicUrl: ${CORS_ORIGIN_0:-http://localhost:5173}
       Database__ApplyMigrations: ${DATABASE_APPLY_MIGRATIONS:-true}
       ConnectionStrings__DefaultConnection: "Host=postgres;Port=5432;Database=${POSTGRES_DB:-ItemNestDb};Username=postgres;Password=${POSTGRES_PASSWORD}"
       Jwt__Key: ${JWT_KEY}
@@ -20,6 +21,11 @@ services:
       Jwt__Audience: ${JWT_AUDIENCE:-ItemNestClient}
       Jwt__ExpiryMinutes: ${JWT_EXPIRY_MINUTES:-60}
       GoogleAuth__ClientId: ${GOOGLE_CLIENT_ID:-}
+      Email__Host: ${EMAIL_HOST:-}
+      Email__Port: ${EMAIL_PORT:-587}
+      Email__Username: ${EMAIL_USERNAME:-}
+      Email__Password: ${EMAIL_PASSWORD:-}
+      Email__From: ${EMAIL_FROM:-}
       Aws__AccessKeyId: ${AWS_ACCESS_KEY_ID:-}
       Aws__SecretAccessKey: ${AWS_SECRET_ACCESS_KEY:-}
       Aws__AccountId: ${AWS_ACCOUNT_ID:-}

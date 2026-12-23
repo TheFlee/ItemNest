@@ -77,3 +77,25 @@ ion-icon {
 h1, h2 {
   font-variant-numeric: lining-nums;
 }
+
+/* Posts on the map (MapView) */
+/* Doubled names, because the Leaflet styles load later. */
+.map-pin.leaflet-marker-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 3px solid #fff;
+  border-radius: 9999px;
+  box-shadow: 0 1px 5px rgb(28 26 23 / 0.45);
+  color: #fff;
+  font: 700 13px/1 var(--font-body, inherit);
+}
+
+.map-pin:focus-visible {
+  outline: 3px solid var(--text-primary);
+  outline-offset: 2px;
+}
+
+.leaflet-container.leaflet-container {
+  font-family: inherit;
+}

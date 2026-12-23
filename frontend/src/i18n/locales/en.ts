@@ -68,6 +68,26 @@ const en = {
       alreadyHaveAccount: "Already have an account?",
       login: "Login",
     },
+    forgot: {
+      link: "Forgot password?",
+      title: "Reset your password",
+      description: "Enter your email and we'll send you a link to set a new password.",
+      submit: "Send link",
+      submitting: "Sending...",
+      sentTitle: "Check your email",
+      sent: "If {{email}} has an account, a link is on its way. It works for 1 hour.",
+      spam: "Nothing after a few minutes? Look in your spam folder.",
+      backToLogin: "Back to login",
+    },
+    reset: {
+      title: "Set a new password",
+      description: "For {{email}}. You'll be signed out on all other devices.",
+      newPassword: "New password",
+      confirmPassword: "Repeat new password",
+      submit: "Save password",
+      brokenLink: "This link is incomplete. Open it from the email again, or ask for a new one.",
+      newLink: "Get a new link",
+    },
     googleNotConfigured: "Google login is not configured yet.",
   },
   common: {
@@ -228,6 +248,13 @@ const en = {
     gold: "Gold",
   },
   postDetails: {
+    returned: {
+      count_one: "Returned {{count}} item",
+      count_other: "Returned {{count}} items",
+      question: "Who brought it back?",
+      hint: "We add it to the number of returned items on their profile.",
+      nobody: "Someone else, or I found it myself",
+    },
     posted: "Posted {{time}}",
     descriptionTitle: "Description",
     backToPosts: "Back to posts",
@@ -285,6 +312,101 @@ const en = {
     empty: {
       postNotFound: "Post not found.",
     },
+  },
+  claim: {
+    action: "This is mine",
+    login: "Log in to say it's yours",
+    message: "Ask a question",
+    formTitle: "Tell the finder how they can know it's yours",
+    details: "Something only the owner knows",
+    detailsPlaceholder: "What is inside, a scratch, an engraving, the lock screen photo...",
+    detailsHint: "Only the finder sees this. You can do this once per post, and please don't write card numbers or passwords.",
+    reward: "Reward for the finder in manats (optional)",
+    rewardHint: "You pay it yourself when you get the item back.",
+    submit: "Send to the finder",
+    openChat: "Open chat",
+    listTitle: "People who say it's theirs",
+    offers: "Offers {{amount}} ₼",
+    accept: "It's theirs",
+    decline: "Not theirs",
+    status: {
+      0: "Waiting for an answer",
+      1: "Confirmed",
+      2: "Declined",
+    },
+    finder: {
+      0: "{{name}} says this is theirs. Does the description fit?",
+      1: "You confirmed that this belongs to {{name}}. After you hand it over, mark the post as returned.",
+      2: "You answered that this does not belong to {{name}}.",
+    },
+    claimant: {
+      0: "You said this is yours. {{name}} has not answered yet.",
+      1: "{{name}} confirmed that this is yours. Agree here on where to meet.",
+      2: "{{name}} answered that this is not yours.",
+    },
+  },
+  privacyPage: {
+    title: "Privacy",
+    updated: "Last changed {{date}}",
+    sections: [
+      {
+        title: "What everyone can see",
+        points: [
+          "Your posts: title, description, place, date, photos and reward.",
+          "Your name, and how many items you have returned.",
+          "If you mark a place on the map, an approximate area around it. The exact point is not saved.",
+          "Photos are published exactly as you upload them. A photo from a phone can contain the place where it was taken, so turn location off in the camera, or upload a screenshot of the photo.",
+        ],
+      },
+      {
+        title: "What only you and the other person can see",
+        points: [
+          "Chat messages, and what you write when you say that a found item is yours.",
+          "Messages are deleted after 60 days. What you wrote about a found item stays until its post is deleted.",
+          "Messages are not end-to-end encrypted: whoever runs the server is technically able to read them. Don't send card numbers, passwords or photos of documents.",
+        ],
+      },
+      {
+        title: "What we keep about your account",
+        points: [
+          "Your name and email address. Other people never see the email address.",
+          "Your password in scrambled form, so nobody can read it. If you sign in with Google, we get only your name and email address.",
+          "The posts you saved and the reports you sent. Administrators see who sent a report.",
+        ],
+      },
+      {
+        title: "What stays in your browser",
+        points: [
+          "Your login and your language. There are no ads and no visitor tracking.",
+        ],
+      },
+      {
+        title: "Other companies involved",
+        points: [
+          "Cloudflare stores the photos.",
+          "Google provides the fonts and the Google sign-in, jsDelivr the icons, and OpenStreetMap the map. Your browser loads these from them directly, so they can see your IP address.",
+          "We don't sell or give your data to anyone else.",
+        ],
+      },
+      {
+        title: "Deleting your data",
+        points: [
+          "You can delete a post at any time. Its photos and all messages about it are deleted with it.",
+          "There is no button for deleting a whole account yet.",
+        ],
+      },
+    ],
+  },
+  map: {
+    label: "Map",
+    show: "Map",
+    showList: "List",
+    mark: "Mark on the map",
+    markHint: "Click where it happened. Others see only the approximate area.",
+    remove: "Remove from the map",
+    area: "Approximate area",
+    coverage: "{{shown}} of {{total}} posts have a place on the map.",
+    failed: "The map could not be loaded. Refresh the page to try again.",
   },
   accountPage: {
     empty: "User information could not be loaded.",

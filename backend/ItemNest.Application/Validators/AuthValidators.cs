@@ -43,6 +43,32 @@ public class GoogleLoginDtoValidator : AbstractValidator<GoogleLoginDto>
     }
 }
 
+public class ForgotPasswordDtoValidator : AbstractValidator<ForgotPasswordDto>
+{
+    public ForgotPasswordDtoValidator()
+    {
+        RuleFor(x => x.Email)
+            .NotEmpty().WithMessage("Email is required.")
+            .EmailAddress().WithMessage("Invalid email format.");
+    }
+}
+
+public class ResetPasswordDtoValidator : AbstractValidator<ResetPasswordDto>
+{
+    public ResetPasswordDtoValidator()
+    {
+        RuleFor(x => x.Email)
+            .NotEmpty().WithMessage("Email is required.");
+
+        RuleFor(x => x.Token)
+            .NotEmpty().WithMessage("Token is required.");
+
+        RuleFor(x => x.NewPassword)
+            .NotEmpty().WithMessage("New password is required.")
+            .MinimumLength(6).WithMessage("New password must be at least 6 characters long.");
+    }
+}
+
 public class UpdateUserEmailDtoValidator : AbstractValidator<UpdateUserEmailDto>
 {
     public UpdateUserEmailDtoValidator()

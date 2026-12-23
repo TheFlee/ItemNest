@@ -88,6 +88,11 @@ export default function ChatsPage() {
                   </span>
                 </span>
                 <span className="mt-0.5 block truncate text-sm text-[var(--text-secondary)]">{chat.itemPostTitle}</span>
+                {chat.claim && (
+                  <span className="mt-0.5 block text-sm font-medium text-[var(--text-primary)]">
+                    {t(`claim.status.${chat.claim.status}`)}
+                  </span>
+                )}
                 <span className="mt-1.5 flex items-center justify-between gap-3">
                   <span
                     className={`truncate text-[0.9375rem] text-[var(--text-primary)] ${

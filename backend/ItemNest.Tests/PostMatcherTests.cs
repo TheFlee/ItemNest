@@ -83,6 +83,24 @@ public class PostMatcherTests
         Assert.Equal(isSame ? Score(lost) : Score("Elsewhere"), Score(found));
     }
 
+    /// <summary>One thousandth of a degree of latitude is about 111 meters.</summary>
+    [Theory]
+    [InlineData("28 May metro", "Next to the railway station", 0.003, 20)]
+    [InlineData("28 May metro", "Next to the railway station", 0.012, 10)]
+    [InlineData("Nizami street", "Nizami street", 0.050, 0)]
+    public void MarkedPoints_CountInsteadOfPlaceNames(string lost, string found, double distance, int points)
+    {
+        static ItemPost At(string place, double latitude)
+        {
+            var post = Post("Ring", ItemColor.Gold, place, 10);
+            (post.Latitude, post.Longitude) = (latitude, 49.849);
+            return post;
+        }
+        var elsewhere = PostMatcher.Score(Post("Ring", ItemColor.Gold, "Bulvar", 10), Post("Ring", ItemColor.Gold, "Elmlar", 10));
+
+        Assert.Equal(elsewhere + points, PostMatcher.Score(At(lost, 40.379), At(found, 40.379 + distance)));
+    }
+
     [Theory]
     [InlineData("Lost keys", "Found key", true)]
     [InlineData("Açar itirilib", "Açarları tapılıb", true)]

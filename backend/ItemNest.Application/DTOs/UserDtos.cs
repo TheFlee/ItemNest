@@ -36,6 +36,12 @@ public class CurrentUserDto
     /// </summary>
     /// <example>2026-03-10T15:00:00+04:00</example>
     public DateTimeOffset CreatedAt { get; set; }
+
+    /// <summary>
+    /// How many items the user has returned to other people.
+    /// </summary>
+    /// <example>3</example>
+    public int ReturnedCount { get; set; }
 }
 
 public class UpdateUserEmailDto
