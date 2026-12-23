@@ -86,6 +86,22 @@ public class ItemPostTests(ApiFactory factory)
         Assert.Equal(50, matches[0].Reward);
     }
 
+    [Fact]
+    public async Task GetMatches_LeavesOutUnlikelyPosts()
+    {
+        var (loser, _) = await factory.SignUpAsync();
+        var (finder, _) = await factory.SignUpAsync();
+        var lost = await loser.CreatePostAsync("Samsung phone", Guid.NewGuid().ToString("N"));
+        var found = await finder.CreatePostAsync("Red iPhone", Guid.NewGuid().ToString("N"), PostType.Found);
+        found.Color = ItemColor.Red;
+        await (await finder.PutAsJsonAsync($"/api/itemposts/{found.Id}", UpdateRequest(found, 0))).ReadAsync<ItemPostDto>();
+
+        var matches = await (await loser.GetAsync($"/api/itemposts/{lost.Id}/matches"))
+            .ReadAsync<List<MatchedItemPostDto>>();
+
+        Assert.DoesNotContain(matches, match => match.Id == found.Id);
+    }
+
     [Theory]
     [InlineData(PostType.Lost, 50)]
     [InlineData(PostType.Found, null)]

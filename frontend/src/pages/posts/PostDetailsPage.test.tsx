@@ -64,7 +64,7 @@ test("a visitor sees posts that may match, with their reward", async () => {
   vi.mocked(getPostMatches).mockResolvedValueOnce([
     {
       id: "2", slug: "found-wallet", title: "Found wallet", description: "", location: "Baku", reward: 80,
-      eventDate: "2026-12-20T10:00:00Z", categoryId: 1, categoryName: "Wallet", matchScore: 85, matchReasons: [],
+      eventDate: "2026-12-20T10:00:00Z", categoryId: 1, categoryName: "Wallet", matchScore: 85,
       images: [],
     },
   ]);

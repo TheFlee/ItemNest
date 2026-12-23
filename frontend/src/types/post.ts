@@ -85,6 +85,5 @@ export interface MatchedItemPost {
   reward: number | null;
   categoryName: string;
   matchScore: number;
-  matchReasons: string[];
   images: ItemImage[];
 }

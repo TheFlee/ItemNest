@@ -21,7 +21,7 @@ public static class SearchText
     public static string[] Words(string text) =>
         Simplify(text).Split(Separators, StringSplitOptions.RemoveEmptyEntries).Distinct().ToArray();
 
-    private static string Simplify(string text)
+    internal static string Simplify(string text)
     {
         var result = new StringBuilder(text.Length);
         foreach (var character in text)
