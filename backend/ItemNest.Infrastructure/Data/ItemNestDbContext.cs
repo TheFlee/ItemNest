@@ -29,6 +29,10 @@ public DbSet<Chat> Chats => Set<Chat>();
     {
         base.OnModelCreating(builder);
 
+        builder.HasDbFunction(() => SearchText.Translate(default!, default!, default!))
+            .HasName("translate")
+            .IsBuiltIn();
+
         builder.Entity<AppUser>(entity =>
         {
             entity.Property(x => x.FullName)

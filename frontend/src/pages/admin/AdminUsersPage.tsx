@@ -10,6 +10,7 @@ import FormInput from "../../components/forms/FormInput";
 import PageState from "../../components/common/PageState";
 import type { AdminUserItem } from "../../types/user";
 import { getApiErrorMessage } from "../../utils/error";
+import { matchesSearch } from "../../utils/search";
 import { formatDateTime } from "../../utils/format";
 import { useAuth } from "../../context/AuthContext";
 import { useToast } from "../../context/ToastContext";
@@ -108,17 +109,7 @@ export default function AdminUsersPage() {
   }
 
   const filteredUsers = useMemo(() => {
-    const normalized = searchTerm.trim().toLowerCase();
-
-    if (!normalized) {
-      return users;
-    }
-
-    return users.filter(
-      (user) =>
-        user.fullName.toLowerCase().includes(normalized) ||
-        user.email.toLowerCase().includes(normalized)
-    );
+    return users.filter((user) => matchesSearch(searchTerm, user.fullName, user.email));
   }, [users, searchTerm]);
 
   const metrics = useMemo(() => {

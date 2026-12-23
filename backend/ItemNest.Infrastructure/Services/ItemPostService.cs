@@ -59,18 +59,19 @@ public class ItemPostService : IItemPostService
             query = query.Where(x => x.CategoryId == filter.CategoryId.Value);
         }
 
-        if (!string.IsNullOrWhiteSpace(filter.Location))
+        foreach (var word in SearchText.Words(filter.Location ?? string.Empty))
         {
-            var pattern = ContainsPattern(filter.Location);
-            query = query.Where(x => EF.Functions.ILike(x.Location, pattern, LikeEscape));
+            query = query.Where(x =>
+                SearchText.Translate(x.Location, SearchText.From, SearchText.To).ToLower().Contains(word));
         }
 
-        if (!string.IsNullOrWhiteSpace(filter.SearchTerm))
+        foreach (var word in SearchText.Words(filter.SearchTerm ?? string.Empty))
         {
-            var pattern = ContainsPattern(filter.SearchTerm);
             query = query.Where(x =>
-                EF.Functions.ILike(x.Title, pattern, LikeEscape) ||
-                EF.Functions.ILike(x.Description, pattern, LikeEscape));
+                SearchText.Translate(
+                    x.Title + " " + x.Description + " " + x.Location + " " + x.Category.Name,
+                    SearchText.From,
+                    SearchText.To).ToLower().Contains(word));
         }
 
         query = ApplySorting(query, filter.SortBy, filter.SortDirection);
@@ -427,17 +428,6 @@ public class ItemPostService : IItemPostService
         {
             post.IsFavorited = favoriteSet.Contains(post.Id);
         }
-    }
-
-    private const string LikeEscape = "\\";
-
-    private static string ContainsPattern(string text)
-    {
-        var escaped = text.Trim()
-            .Replace(LikeEscape, LikeEscape + LikeEscape)
-            .Replace("%", LikeEscape + "%")
-            .Replace("_", LikeEscape + "_");
-        return $"%{escaped}%";
     }
 
     private static IQueryable<ItemPost> ApplySorting(IQueryable<ItemPost> query, string? sortBy, string? sortDirection)

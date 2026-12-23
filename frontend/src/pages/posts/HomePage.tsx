@@ -82,6 +82,8 @@ export default function HomePage() {
   }, []);
 
   useEffect(() => {
+    let isCurrent = true;
+
     async function loadPosts() {
       setIsLoading(true);
       setErrorMessage("");
@@ -103,23 +105,33 @@ export default function HomePage() {
         };
 
         const response = await getPosts(params);
+        if (!isCurrent) return;
 
         setPosts(response.items);
         setTotalPages(response.totalPages);
         setTotalCount(response.totalCount);
       } catch (error: any) {
-        setErrorMessage(getApiErrorMessage(error));
+        if (isCurrent) setErrorMessage(getApiErrorMessage(error));
       } finally {
-        setIsLoading(false);
+        if (isCurrent) setIsLoading(false);
       }
     }
 
     void loadPosts();
+
+    return () => {
+      isCurrent = false;
+    };
   }, [filters, isAdmin, pageNumber, pageSize]);
 
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: "smooth" });
   }, [pageNumber]);
+
+  function changeFilters(update: (current: typeof filters) => typeof filters) {
+    setFilters(update);
+    setPageNumber(1);
+  }
 
   function updateSearchParams(nextFilters: typeof filters, nextPageNumber = 1) {
     const nextParams = new URLSearchParams();
@@ -425,21 +437,21 @@ export default function HomePage() {
               <FormInput
                 label={t("common.search")}
                 value={filters.searchTerm}
-                onChange={(value) => setFilters((c) => ({ ...c, searchTerm: value }))}
+                onChange={(value) => changeFilters((c) => ({ ...c, searchTerm: value }))}
                 placeholder={t("home.searchPlaceholder")}
                 icon="search-outline"
               />
               <FormInput
                 label={t("common.location")}
                 value={filters.location}
-                onChange={(value) => setFilters((c) => ({ ...c, location: value }))}
+                onChange={(value) => changeFilters((c) => ({ ...c, location: value }))}
                 placeholder={t("home.locationPlaceholder")}
                 icon="location-outline"
               />
               <FormSelect
                 label={t("common.type")}
                 value={filters.type ?? ""}
-                onChange={(value) => setFilters((c) => ({ ...c, type: value === "" ? undefined : Number(value) }))}
+                onChange={(value) => changeFilters((c) => ({ ...c, type: value === "" ? undefined : Number(value) }))}
                 options={postTypeOptions}
                 placeholder={t("common.allTypes")}
               />
@@ -447,7 +459,7 @@ export default function HomePage() {
                 <FormSelect
                   label={t("common.status")}
                   value={filters.status ?? ""}
-                  onChange={(value) => setFilters((c) => ({ ...c, status: value === "" ? undefined : Number(value) }))}
+                  onChange={(value) => changeFilters((c) => ({ ...c, status: value === "" ? undefined : Number(value) }))}
                   options={postStatusOptions}
                   placeholder={t("common.allStatuses")}
                 />
@@ -455,21 +467,21 @@ export default function HomePage() {
               <FormSelect
                 label={t("common.category")}
                 value={filters.categoryId ?? ""}
-                onChange={(value) => setFilters((c) => ({ ...c, categoryId: value === "" ? undefined : Number(value) }))}
+                onChange={(value) => changeFilters((c) => ({ ...c, categoryId: value === "" ? undefined : Number(value) }))}
                 options={categoryOptions}
                 placeholder={t("common.allCategories")}
               />
               <FormSelect
                 label={t("common.color")}
                 value={filters.color ?? ""}
-                onChange={(value) => setFilters((c) => ({ ...c, color: value === "" ? undefined : Number(value) }))}
+                onChange={(value) => changeFilters((c) => ({ ...c, color: value === "" ? undefined : Number(value) }))}
                 options={itemColorOptions}
                 placeholder={t("common.allColors")}
               />
               <FormSelect
                 label={t("common.sortBy")}
                 value={filters.sortValue}
-                onChange={(value) => setFilters((c) => ({ ...c, sortValue: value }))}
+                onChange={(value) => changeFilters((c) => ({ ...c, sortValue: value }))}
                 options={sortByOptions}
               />
 

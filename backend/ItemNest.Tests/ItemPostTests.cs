@@ -150,6 +150,37 @@ public class ItemPostTests(ApiFactory factory)
         Assert.Equal(1, await CountAsync($"{parameter}={Uri.EscapeDataString($"{marker} {(value == "əlcək" ? "wallet əlcək" : value)}")}"));
     }
 
+    [Theory]
+    [InlineData("mavi çantası")]
+    [InlineData("çantası,  mavi")]
+    [InlineData("mavi cantasi")]
+    [InlineData("QIRMIZI")]
+    [InlineData("qirmizi")]
+    [InlineData("İTİRİLDİ")]
+    [InlineData("çantası əhmədli")]
+    [InlineData("wallet")]
+    public async Task GetAll_FindsEveryWordInAnyOrderAndSpelling(string words)
+    {
+        var (client, _) = await factory.SignUpAsync();
+        var marker = Guid.NewGuid().ToString("N");
+        await client.CreatePostAsync($"{marker} Mavi yol çantası, qırmızı cib itirildi", "Əhmədli metro");
+        await client.CreatePostAsync($"{marker} Yaşıl çətir", "Bulvar");
+
+        Assert.Equal(words == "wallet" ? 2 : 1, await CountAsync($"searchTerm={Uri.EscapeDataString($"{words} {marker}")}"));
+    }
+
+    [Theory]
+    [InlineData("ehmedli")]
+    [InlineData("ƏHMƏDLİ METRO")]
+    public async Task GetAll_FindsLocationInAnySpelling(string words)
+    {
+        var (client, _) = await factory.SignUpAsync();
+        var marker = Guid.NewGuid().ToString("N");
+        await client.CreatePostAsync(location: $"Əhmədli metro {marker}");
+
+        Assert.Equal(1, await CountAsync($"location={Uri.EscapeDataString($"{words} {marker}")}"));
+    }
+
     [Fact]
     public async Task GetAll_TreatsWildcardsAsPlainText()
     {

@@ -16,6 +16,7 @@ import type { Category } from "../../types/category";
 import type { ItemPost } from "../../types/post";
 import { buildFileUrl } from "../../utils/api";
 import { getApiErrorMessage } from "../../utils/error";
+import { matchesSearch } from "../../utils/search";
 import { formatDateTime } from "../../utils/format";
 import {
   getItemColorOptions,
@@ -135,21 +136,12 @@ export default function AdminPostsPage() {
   }
 
   const filteredPosts = useMemo(() => {
-    const normalizedSearch = searchTerm.trim().toLowerCase();
-    const normalizedOwner = ownerSearch.trim().toLowerCase();
-    const normalizedLocation = location.trim().toLowerCase();
-
     const result = posts.filter((post) => {
-      const matchesSearch =
-        !normalizedSearch ||
-        post.title.toLowerCase().includes(normalizedSearch) ||
-        post.description.toLowerCase().includes(normalizedSearch);
-
-      const matchesOwner =
-        !normalizedOwner || post.userFullName.toLowerCase().includes(normalizedOwner);
-
-      const matchesLocation =
-        !normalizedLocation || post.location.toLowerCase().includes(normalizedLocation);
+      const matchesText = matchesSearch(
+        searchTerm, post.title, post.description, post.location, post.categoryName
+      );
+      const matchesOwner = matchesSearch(ownerSearch, post.userFullName);
+      const matchesLocation = matchesSearch(location, post.location);
 
       const matchesType = type === "" || post.type === Number(type);
       const matchesStatus = status === "" || post.status === Number(status);
@@ -157,7 +149,7 @@ export default function AdminPostsPage() {
       const matchesCategory = categoryId === "" || post.categoryId === Number(categoryId);
 
       return (
-        matchesSearch &&
+        matchesText &&
         matchesOwner &&
         matchesLocation &&
         matchesType &&
