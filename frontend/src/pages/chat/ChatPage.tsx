@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { useParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { useAuth } from "../../context/AuthContext";
+import { useToast } from "../../context/ToastContext";
 import { useLangNavigate } from "../../hooks/useLangPath";
 import { useChat } from "../../hooks/useChat";
 
@@ -10,8 +11,13 @@ export default function ChatPage() {
   const { chatId } = useParams<{ chatId: string }>();
   const { user, token } = useAuth();
   const navigate = useLangNavigate();
+  const { show } = useToast();
 
-  const { messages, isConnected, sendMessage } = useChat(chatId ?? "", token);
+  const { messages, isConnected, sendMessage } = useChat(
+    chatId ?? "",
+    token,
+    user?.id
+  );
 
   const [content, setContent] = useState("");
   const [isSending, setIsSending] = useState(false);
@@ -32,12 +38,13 @@ export default function ChatPage() {
   }, [messages]);
 
   async function handleSend() {
-    const trimmed = content.trim();
-    if (!trimmed || trimmed.length > 2000 || isSending) return;
+    if (!canSend) return;
     setIsSending(true);
     try {
-      await sendMessage(trimmed);
+      await sendMessage(content.trim());
       setContent("");
+    } catch {
+      show(t("chatPage.sendFailed"), "error");
     } finally {
       setIsSending(false);
     }
@@ -51,7 +58,8 @@ export default function ChatPage() {
   }
 
   const isOverLimit = content.length > 2000;
-  const canSend = content.trim().length > 0 && !isOverLimit && !isSending;
+  const canSend =
+    isConnected && content.trim().length > 0 && !isOverLimit && !isSending;
 
   return (
     <div

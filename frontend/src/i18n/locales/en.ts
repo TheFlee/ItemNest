@@ -869,6 +869,7 @@ const en = {
     connecting: "Connecting...",
     placeholder: "Type a message...",
     empty: "No messages yet. Say hello!",
+    sendFailed: "Message was not sent. Please try again.",
   },
   chatsPage: {
     badge: "Messaging",

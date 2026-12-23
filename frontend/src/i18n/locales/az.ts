@@ -871,6 +871,7 @@ const az = {
     connecting: "Qoşulur...",
     placeholder: "Mesaj yazın...",
     empty: "Hələ mesaj yoxdur. Salam deyin!",
+    sendFailed: "Mesaj göndərilmədi. Yenidən cəhd edin.",
   },
   chatsPage: {
     badge: "Mesajlaşma",
