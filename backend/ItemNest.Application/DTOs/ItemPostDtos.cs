@@ -244,6 +244,12 @@ public class ItemPostFilterDto
     public PostType? Type { get; set; }
     public PostStatus? Status { get; set; }
     public ItemColor? Color { get; set; }
+
+    /// <summary>
+    /// True to show only posts that offer a reward.
+    /// </summary>
+    public bool HasReward { get; set; }
+
     public int? CategoryId { get; set; }
     public string Location { get; set; } = string.Empty;
     public string SearchTerm { get; set; } = string.Empty;

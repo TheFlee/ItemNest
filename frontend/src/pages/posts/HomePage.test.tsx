@@ -119,3 +119,34 @@ test("filters stay when they match nothing", async () => {
   expect(await screen.findByText("home.noFilteredResults")).not.toBeNull();
   expect(await screen.findByRole("button", { name: "Keys" })).not.toBeNull();
 });
+
+test("the reward filter can be turned on and off", async () => {
+  vi.mocked(getPosts).mockResolvedValue(page("any") as never);
+  openHome("/en?page=3");
+  const button = await screen.findByRole("button", { name: "common.withReward" });
+
+  fireEvent.click(button);
+  await waitFor(() =>
+    expect(getPosts).toHaveBeenLastCalledWith(expect.objectContaining({ hasReward: true, pageNumber: 1 }))
+  );
+  expect(button.getAttribute("aria-pressed")).toBe("true");
+
+  fireEvent.click(button);
+  await waitFor(() => expect(getPosts).toHaveBeenLastCalledWith(expect.objectContaining({ hasReward: undefined })));
+});
+
+// Found posts never have a reward, so both filters together would always be empty.
+test("the reward and found filters replace each other", async () => {
+  vi.mocked(getPosts).mockResolvedValue(page("any") as never);
+  openHome("/en?type=1");
+
+  fireEvent.click(await screen.findByRole("button", { name: "common.withReward" }));
+  await waitFor(() =>
+    expect(getPosts).toHaveBeenLastCalledWith(expect.objectContaining({ hasReward: true, type: undefined }))
+  );
+
+  fireEvent.change(screen.getByRole("combobox", { name: "common.type" }), { target: { value: "1" } });
+  await waitFor(() =>
+    expect(getPosts).toHaveBeenLastCalledWith(expect.objectContaining({ hasReward: undefined, type: 1 }))
+  );
+});

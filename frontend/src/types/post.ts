@@ -42,6 +42,7 @@ export interface PostFilterParams {
   type?: number;
   status?: number;
   color?: number;
+  hasReward?: boolean;
   categoryId?: number;
   location?: string;
   searchTerm?: string;
@@ -85,6 +86,5 @@ export interface MatchedItemPost {
   reward: number | null;
   categoryName: string;
   matchScore: number;
-  matchReasons: string[];
   images: ItemImage[];
 }

@@ -14,7 +14,6 @@ public class MatchedItemPostDto
     public string CategoryName { get; set; } = string.Empty;
 
     public int MatchScore { get; set; }
-    public List<string> MatchReasons { get; set; } = [];
 
     public IReadOnlyCollection<ItemImageDto> Images { get; set; } = [];
 }

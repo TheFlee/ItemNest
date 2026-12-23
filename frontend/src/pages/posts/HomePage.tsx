@@ -32,6 +32,7 @@ function createFilterState(searchParams: URLSearchParams, canManageStatuses: boo
     type: parseOptionalNumber(searchParams.get("type")),
     status: canManageStatuses ? parseOptionalNumber(searchParams.get("status")) : undefined,
     color: parseOptionalNumber(searchParams.get("color")),
+    hasReward: searchParams.has("reward") || undefined,
     categoryId: parseOptionalNumber(searchParams.get("categoryId")),
     sortValue: searchParams.get("sort") ?? "createdAt-desc",
   };
@@ -102,6 +103,7 @@ export default function HomePage() {
           type: filters.type,
           status: isAdmin ? filters.status : undefined,
           color: filters.color,
+          hasReward: filters.hasReward,
           categoryId: filters.categoryId,
           sortBy,
           sortDirection,
@@ -166,6 +168,10 @@ export default function HomePage() {
       nextParams.set("color", String(nextFilters.color));
     }
 
+    if (nextFilters.hasReward) {
+      nextParams.set("reward", "1");
+    }
+
     if (typeof nextFilters.categoryId === "number") {
       nextParams.set("categoryId", String(nextFilters.categoryId));
     }
@@ -198,6 +204,7 @@ export default function HomePage() {
       type: undefined,
       status: undefined,
       color: undefined,
+      hasReward: undefined,
       categoryId: undefined,
       sortValue: "createdAt-desc",
     };
@@ -255,6 +262,7 @@ export default function HomePage() {
     typeof filters.type === "number" ||
     (isAdmin && typeof filters.status === "number") ||
     typeof filters.color === "number" ||
+    Boolean(filters.hasReward) ||
     typeof filters.categoryId === "number";
 
   // Filters are useless on a site that has no posts at all.
@@ -416,7 +424,11 @@ export default function HomePage() {
               <FilterSelect
                 label={t("common.type")}
                 value={filters.type ?? ""}
-                onChange={(value) => chooseFilter({ type: parseOptionalNumber(value) })}
+                onChange={(value) => {
+                  const type = parseOptionalNumber(value);
+                  // Found posts never have a reward.
+                  chooseFilter({ type, hasReward: type === 1 ? undefined : filters.hasReward });
+                }}
                 options={postTypeOptions}
                 placeholder={t("common.allTypes")}
               />
@@ -427,6 +439,21 @@ export default function HomePage() {
                 options={itemColorOptions}
                 placeholder={t("common.allColors")}
               />
+              <button
+                type="button"
+                aria-pressed={Boolean(filters.hasReward)}
+                onClick={() =>
+                  chooseFilter({
+                    hasReward: filters.hasReward ? undefined : true,
+                    type: filters.type === 1 ? undefined : filters.type,
+                  })
+                }
+                className={`h-10 rounded-lg border bg-white px-3.5 text-sm text-[var(--text-primary)] hover:border-[var(--text-secondary)] ${
+                  filters.hasReward ? "border-[var(--text-primary)] font-semibold" : "border-[var(--border)]"
+                }`}
+              >
+                {t("common.withReward")}
+              </button>
               {isAdmin && (
                 <FilterSelect
                   label={t("common.status")}

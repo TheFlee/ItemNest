@@ -54,6 +54,11 @@ public class ItemPostService : IItemPostService
             query = query.Where(x => x.Color == filter.Color.Value);
         }
 
+        if (filter.HasReward)
+        {
+            query = query.Where(x => x.Reward != null);
+        }
+
         if (filter.CategoryId.HasValue)
         {
             query = query.Where(x => x.CategoryId == filter.CategoryId.Value);
@@ -236,54 +241,8 @@ public class ItemPostService : IItemPostService
             .Where(x => x.Status == PostStatus.Open)
             .ToListAsync();
 
-        var matches = new List<MatchedItemPostDto>();
-
-        foreach (var candidate in candidatePosts)
-        {
-            var score = 0;
-            var reasons = new List<string>();
-
-            var hasSameCategory = candidate.CategoryId == sourcePost.CategoryId;
-            var hasSameColor = candidate.Color == sourcePost.Color;
-            var hasSimilarLocation = IsSimilarLocation(sourcePost.Location, candidate.Location);
-
-            var dayDifference = Math.Abs((candidate.EventDate.Date - sourcePost.EventDate.Date).Days);
-            var hasCloseDate = dayDifference <= 3;
-
-            if (!hasSameCategory)
-                continue;
-
-            if (!hasSimilarLocation && !hasCloseDate)
-                continue;
-
-            if (hasSameCategory)
-            {
-                score += 40;
-                reasons.Add("Same category");
-            }
-
-            if (hasSameColor)
-            {
-                score += 20;
-                reasons.Add("Same color");
-            }
-
-            if (hasSimilarLocation)
-            {
-                score += 25;
-                reasons.Add("Similar location");
-            }
-
-            if (hasCloseDate)
-            {
-                score += 15;
-                reasons.Add("Close event date");
-            }
-
-            if (score == 0)
-                continue;
-
-            matches.Add(new MatchedItemPostDto
+        return candidatePosts
+            .Select(candidate => new MatchedItemPostDto
             {
                 Id = candidate.Id,
                 Slug = candidate.Slug,
@@ -294,13 +253,12 @@ public class ItemPostService : IItemPostService
                 Reward = candidate.Reward,
                 CategoryId = candidate.CategoryId,
                 CategoryName = candidate.Category.Name,
-                MatchScore = score,
-                MatchReasons = reasons,
+                MatchScore = sourcePost.Type == PostType.Lost
+                    ? PostMatcher.Score(sourcePost, candidate)
+                    : PostMatcher.Score(candidate, sourcePost),
                 Images = candidate.Images.Select(x => x.ToDto()).ToList()
-            });
-        }
-
-        return matches
+            })
+            .Where(x => x.MatchScore >= PostMatcher.MinimumScore)
             .OrderByDescending(x => x.MatchScore)
             .ThenByDescending(x => x.EventDate)
             .Take(10)
@@ -449,17 +407,6 @@ public class ItemPostService : IItemPostService
                 ? query.OrderBy(x => x.CreatedAt)
                 : query.OrderByDescending(x => x.CreatedAt)
         };
-    }
-
-    private static bool IsSimilarLocation(string sourceLocation, string candidateLocation)
-    {
-        if (string.IsNullOrWhiteSpace(sourceLocation) || string.IsNullOrWhiteSpace(candidateLocation))
-            return false;
-
-        var source = sourceLocation.Trim().ToLowerInvariant();
-        var candidate = candidateLocation.Trim().ToLowerInvariant();
-
-        return source.Contains(candidate) || candidate.Contains(source);
     }
 
     private static string SlugifyText(string text)
