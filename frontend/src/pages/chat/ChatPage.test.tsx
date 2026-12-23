@@ -29,4 +29,5 @@ test("a chat shows who it is with and which post it is about", async () => {
 
   expect(await screen.findByRole("heading", { name: "Murad Aliyev" })).not.toBeNull();
   expect(screen.getByRole("link", { name: "Black wallet" }).getAttribute("href")).toBe("/en/posts/black-wallet");
+  expect(screen.getByText(/Don't send money before you have the item/)).not.toBeNull();
 });

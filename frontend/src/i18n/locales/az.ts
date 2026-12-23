@@ -149,6 +149,9 @@ const az = {
     rights: "Bütün hüquqlar qorunur.",
   },
   post: {
+    reward: "Mükafat {{amount}} ₼",
+    rewardField: "Mükafat, manatla (istəyə bağlı)",
+    rewardHint: "Elanda görünür. Əşyanı geri alanda özünüz ödəyirsiniz.",
     lost: "İtmiş",
     found: "Tapılmış",
     open: "Açıq",
@@ -533,6 +536,7 @@ const az = {
     startChat: "Mesaj yaz",
   },
   chatPage: {
+    safety: "Əşyanı almamış pul göndərməyin. ItemNest heç vaxt ödəniş istəmir.",
     send: "Göndər",
     back: "Mesajlara qayıt",
     title: "Söhbət",

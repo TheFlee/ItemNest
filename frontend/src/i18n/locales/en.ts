@@ -149,6 +149,9 @@ const en = {
     rights: "All rights reserved.",
   },
   post: {
+    reward: "Reward {{amount}} ₼",
+    rewardField: "Reward in manats (optional)",
+    rewardHint: "Shown on your post. You pay it yourself when you get the item back.",
     lost: "Lost",
     found: "Found",
     open: "Open",
@@ -532,6 +535,7 @@ const en = {
     startChat: "Send a message",
   },
   chatPage: {
+    safety: "Don't send money before you have the item. ItemNest never asks for payment.",
     send: "Send",
     back: "Back to messages",
     title: "Chat",

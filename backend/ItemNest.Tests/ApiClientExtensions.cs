@@ -55,7 +55,8 @@ public static class ApiClientExtensions
         string title = "Lost phone",
         string location = "Baku",
         PostType type = PostType.Lost,
-        DateTimeOffset? eventDate = null)
+        DateTimeOffset? eventDate = null,
+        int? reward = null)
     {
         var response = await client.PostAsJsonAsync("/api/itemposts", new CreateItemPostDto
         {
@@ -65,7 +66,8 @@ public static class ApiClientExtensions
             Color = ItemColor.Black,
             Location = location,
             EventDate = eventDate ?? DateTimeOffset.UtcNow,
-            CategoryId = 1
+            CategoryId = 1,
+            Reward = reward
         });
         return await response.ReadAsync<ItemPostDto>();
     }

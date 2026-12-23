@@ -12,6 +12,8 @@ public class ItemPost
     public ItemColor Color { get; set; }
     public string Location { get; set; } = null!;
     public DateTimeOffset EventDate { get; set; }
+    /// <summary>In manats. Only lost posts have one; ItemNest does not handle the payment.</summary>
+    public int? Reward { get; set; }
     public DateTimeOffset CreatedAt { get; set; }
     public DateTimeOffset? UpdatedAt { get; set; }
     public string Slug { get; set; } = null!;

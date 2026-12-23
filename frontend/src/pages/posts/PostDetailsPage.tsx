@@ -18,7 +18,7 @@ import { useAuth } from "../../context/AuthContext";
 import type { ItemPost, MatchedItemPost, UpdatePostRequest } from "../../types/post";
 import { buildFileUrl } from "../../utils/api";
 import { getApiErrorMessage } from "../../utils/error";
-import { formatDate, formatRelativeTime } from "../../utils/format";
+import { formatAmount, formatDate, formatRelativeTime } from "../../utils/format";
 import { getReportReasonOptions } from "../../utils/options";
 import {
   getItemColorLabel,
@@ -72,14 +72,14 @@ export default function PostDetailsPage() {
 
   useEffect(() => {
     async function loadMatches() {
-      if (!post?.id || !post.isOwner) { setMatches([]); return; }
+      if (!post?.id) { setMatches([]); return; }
       setIsMatchesLoading(true);
       try { setMatches(await getPostMatches(post.id)); }
       catch { setMatches([]); }
       finally { setIsMatchesLoading(false); }
     }
     void loadMatches();
-  }, [post?.id, post?.isOwner]);
+  }, [post?.id]);
 
   function handleImagesChanged(updatedImages: ItemPost["images"]) {
     setPost((prev) => prev ? { ...prev, images: updatedImages, primaryImageUrl: updatedImages[0]?.imageUrl ?? "" } : prev);
@@ -87,7 +87,7 @@ export default function PostDetailsPage() {
 
   function buildUpdateRequest(nextStatus: number): UpdatePostRequest | null {
     if (!post) return null;
-    return { title: post.title, description: post.description, color: post.color, location: post.location, eventDate: post.eventDate, categoryId: post.categoryId, status: nextStatus };
+    return { title: post.title, description: post.description, color: post.color, location: post.location, eventDate: post.eventDate, categoryId: post.categoryId, reward: post.reward, status: nextStatus };
   }
 
   async function handleFavoriteToggle() {
@@ -258,6 +258,12 @@ export default function PostDetailsPage() {
               {post.title}
             </h1>
 
+            {post.reward && post.status === 0 && (
+              <p className="mt-3 text-xl font-semibold text-[var(--text-primary)]">
+                {t("post.reward", { amount: formatAmount(post.reward) })}
+              </p>
+            )}
+
             <dl className="mt-6 space-y-3 text-[0.9375rem]">
               {facts.map((fact) => (
                 <div key={fact.label} className="grid grid-cols-[8.5rem_1fr] gap-4">
@@ -410,7 +416,7 @@ export default function PostDetailsPage() {
         </div>
       </div>
 
-      {post.isOwner && (
+      {(post.isOwner || matches.length > 0) && (
         <section className="mt-14 border-t border-[var(--border)] pt-10">
           <h2
             className="text-2xl font-bold text-[var(--text-primary)]"
@@ -448,6 +454,11 @@ export default function PostDetailsPage() {
                     </span>
                     <span className="mt-1.5 block text-sm text-[var(--text-secondary)]">{match.location}</span>
                     <span className="block text-sm text-[var(--text-secondary)]">{formatDate(match.eventDate)}</span>
+                    {match.reward && (
+                      <span className="mt-1.5 block text-sm font-semibold text-[var(--text-primary)]">
+                        {t("post.reward", { amount: formatAmount(match.reward) })}
+                      </span>
+                    )}
                   </LLink>
                 </li>
               ))}

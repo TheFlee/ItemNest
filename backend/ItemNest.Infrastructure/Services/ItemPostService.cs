@@ -206,7 +206,7 @@ public class ItemPostService : IItemPostService
         return dtos;
     }
 
-    public async Task<IReadOnlyCollection<MatchedItemPostDto>> GetMatchesAsync(Guid postId, Guid requestingUserId)
+    public async Task<IReadOnlyCollection<MatchedItemPostDto>> GetMatchesAsync(Guid postId)
     {
         var sourcePost = await _context.ItemPosts
             .AsNoTracking()
@@ -216,9 +216,6 @@ public class ItemPostService : IItemPostService
 
         if (sourcePost is null)
             throw new KeyNotFoundException("Item post not found.");
-
-        if (sourcePost.UserId != requestingUserId)
-            throw new ForbiddenException("You are not allowed to view matches for this post.");
 
         var oppositeType = sourcePost.Type == PostType.Lost
             ? PostType.Found
@@ -294,6 +291,7 @@ public class ItemPostService : IItemPostService
                 Description = candidate.Description,
                 Location = candidate.Location,
                 EventDate = candidate.EventDate,
+                Reward = candidate.Reward,
                 CategoryId = candidate.CategoryId,
                 CategoryName = candidate.Category.Name,
                 MatchScore = score,

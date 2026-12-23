@@ -31,9 +31,7 @@ test("the form appears after choosing lost or found", async () => {
   expect(screen.queryByText("Title")).not.toBeNull();
 });
 
-test.each([["lost", 0], ["found", 1]])("a link with type=%s sends that type", async (type, value) => {
-  open(`/en/create-post?type=${type}`);
-
+async function fillAndSend() {
   fireEvent.change(await screen.findByPlaceholderText(/Lost black wallet/), { target: { value: "Wallet" } });
   fireEvent.change(screen.getByPlaceholderText(/Describe the item/), { target: { value: "Black" } });
   fireEvent.change(screen.getByPlaceholderText(/28 May metro station/), { target: { value: "Metro" } });
@@ -43,6 +41,32 @@ test.each([["lost", 0], ["found", 1]])("a link with type=%s sends that type", as
   const date = document.querySelector('input[type="datetime-local"]')!;
   fireEvent.change(date, { target: { value: "2026-12-01T10:00" } });
   fireEvent.submit(date.closest("form")!);
+}
+
+test.each([["lost", 0], ["found", 1]])("a link with type=%s sends that type", async (type, value) => {
+  open(`/en/create-post?type=${type}`);
+
+  await fillAndSend();
 
   expect(createPost).toHaveBeenLastCalledWith(expect.objectContaining({ type: value }));
+});
+
+test.each([["50", 50], ["", null]])("a reward of '%s' on a lost item is sent as %s", async (typed, sent) => {
+  open("/en/create-post?type=lost");
+  fireEvent.change(await screen.findByLabelText(/Reward in manats/), { target: { value: typed } });
+
+  await fillAndSend();
+
+  expect(createPost).toHaveBeenLastCalledWith(expect.objectContaining({ reward: sent }));
+});
+
+test("a found item cannot ask for a reward", async () => {
+  open("/en/create-post?type=lost");
+  fireEvent.change(await screen.findByLabelText(/Reward in manats/), { target: { value: "50" } });
+  fireEvent.click(screen.getByRole("radio", { name: /I found something/ }));
+  expect(screen.queryByLabelText(/Reward in manats/)).toBeNull();
+
+  await fillAndSend();
+
+  expect(createPost).toHaveBeenLastCalledWith(expect.objectContaining({ reward: null }));
 });

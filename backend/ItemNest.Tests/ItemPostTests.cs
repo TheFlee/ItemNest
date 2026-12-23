@@ -9,7 +9,7 @@ namespace ItemNest.Tests;
 [Collection(nameof(ApiCollection))]
 public class ItemPostTests(ApiFactory factory)
 {
-    private static object UpdateRequest(ItemPostDto post, int status, string? title = null) => new
+    private static object UpdateRequest(ItemPostDto post, int status, string? title = null, int? reward = null) => new
     {
         title = title ?? post.Title,
         description = post.Description,
@@ -17,7 +17,8 @@ public class ItemPostTests(ApiFactory factory)
         location = post.Location,
         eventDate = post.EventDate,
         categoryId = post.CategoryId,
-        status
+        status,
+        reward
     };
 
     private async Task<int> CountAsync(string query) =>
@@ -64,6 +65,81 @@ public class ItemPostTests(ApiFactory factory)
 
         Assert.Equal(found.Id, matches[0].Id);
         Assert.Equal(100, matches[0].MatchScore);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task GetMatches_AreShownToEveryone(bool signedIn)
+    {
+        var (loser, _) = await factory.SignUpAsync();
+        var (finder, _) = await factory.SignUpAsync();
+        var place = Guid.NewGuid().ToString("N");
+        var lost = await loser.CreatePostAsync(location: place, reward: 50);
+        var found = await finder.CreatePostAsync(location: place, type: PostType.Found);
+        var visitor = signedIn ? (await factory.SignUpAsync()).Client : factory.CreateClient();
+
+        var matches = await (await visitor.GetAsync($"/api/itemposts/{found.Id}/matches"))
+            .ReadAsync<List<MatchedItemPostDto>>();
+
+        Assert.Equal(lost.Id, matches[0].Id);
+        Assert.Equal(50, matches[0].Reward);
+    }
+
+    [Theory]
+    [InlineData(PostType.Lost, 50)]
+    [InlineData(PostType.Found, null)]
+    public async Task Reward_IsKeptOnlyOnLostPosts(PostType type, int? expected)
+    {
+        var (client, _) = await factory.SignUpAsync();
+
+        var created = await client.CreatePostAsync(type: type, reward: 50);
+        var updated = await (await client.PutAsJsonAsync(
+            $"/api/itemposts/{created.Id}", UpdateRequest(created, 0, reward: 50))).ReadAsync<ItemPostDto>();
+
+        Assert.Equal(expected, created.Reward);
+        Assert.Equal(expected, updated.Reward);
+    }
+
+    [Fact]
+    public async Task Reward_CanBeChangedAndRemoved()
+    {
+        var (client, _) = await factory.SignUpAsync();
+        var post = await client.CreatePostAsync(reward: 50);
+
+        var changed = await (await client.PutAsJsonAsync(
+            $"/api/itemposts/{post.Id}", UpdateRequest(post, 0, reward: 80))).ReadAsync<ItemPostDto>();
+        var removed = await (await client.PutAsJsonAsync(
+            $"/api/itemposts/{post.Id}", UpdateRequest(post, 0))).ReadAsync<ItemPostDto>();
+
+        Assert.Equal(80, changed.Reward);
+        Assert.Null(removed.Reward);
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(-5)]
+    [InlineData(100_001)]
+    public async Task Reward_OutsideTheAllowedRange_IsRejected(int reward)
+    {
+        var (client, _) = await factory.SignUpAsync();
+        var post = await client.CreatePostAsync();
+
+        var create = await client.PostAsJsonAsync("/api/itemposts", new CreateItemPostDto
+        {
+            Title = post.Title,
+            Description = post.Description,
+            Type = PostType.Lost,
+            Color = post.Color,
+            Location = post.Location,
+            EventDate = post.EventDate,
+            CategoryId = post.CategoryId,
+            Reward = reward
+        });
+        var update = await client.PutAsJsonAsync($"/api/itemposts/{post.Id}", UpdateRequest(post, 0, reward: reward));
+
+        Assert.Equal(HttpStatusCode.BadRequest, create.StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, update.StatusCode);
     }
 
     [Fact]

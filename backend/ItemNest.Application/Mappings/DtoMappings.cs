@@ -65,6 +65,7 @@ public static class DtoMappings
         UpdatedAt = post.UpdatedAt,
         CategoryId = post.CategoryId,
         CategoryName = post.Category.Name,
+        Reward = post.Reward,
         UserId = post.UserId,
         UserFullName = post.User.FullName,
         Images = post.Images.Select(ToDto).ToList()
@@ -80,7 +81,8 @@ public static class DtoMappings
         Location = dto.Location,
         EventDate = dto.EventDate,
         CreatedAt = DateTimeOffset.UtcNow,
-        CategoryId = dto.CategoryId
+        CategoryId = dto.CategoryId,
+        Reward = dto.Type == PostType.Lost ? dto.Reward : null
     };
 
     public static void ApplyTo(this UpdateItemPostDto dto, ItemPost post)
@@ -91,6 +93,7 @@ public static class DtoMappings
         post.Location = dto.Location;
         post.EventDate = dto.EventDate;
         post.CategoryId = dto.CategoryId;
+        post.Reward = post.Type == PostType.Lost ? dto.Reward : null;
         post.Status = dto.Status ?? post.Status;
         post.UpdatedAt = DateTimeOffset.UtcNow;
     }

@@ -7,6 +7,7 @@ import { getCategoryLabel } from "../../utils/category";
 import PageHeader from "../../components/common/PageHeader";
 import PageState from "../../components/common/PageState";
 import FormInput from "../../components/forms/FormInput";
+import RewardInput from "../../components/forms/RewardInput";
 import FormSelect from "../../components/forms/FormSelect";
 import FormTextarea from "../../components/forms/FormTextarea";
 import type { Category } from "../../types/category";
@@ -25,6 +26,7 @@ interface EditPostFormState {
   eventDate: string;
   categoryId: string;
   status: string;
+  reward: string;
 }
 
 const STATUS_HINTS = [
@@ -43,6 +45,7 @@ export default function EditPostPage() {
   const { t } = useTranslation();
   const { slug } = useParams();
   const [postId, setPostId] = useState<string>("");
+  const [isLost, setIsLost] = useState(false);
   const navigate = useLangNavigate();
   const { show } = useToast();
 
@@ -59,6 +62,7 @@ export default function EditPostPage() {
     eventDate: "",
     categoryId: "",
     status: "",
+    reward: "",
   });
 
   useEffect(() => {
@@ -82,6 +86,7 @@ export default function EditPostPage() {
         }
 
         setPostId(post.id);
+        setIsLost(post.type === 0);
         setCategories(categoryData);
         setForm({
           title: post.title,
@@ -91,6 +96,7 @@ export default function EditPostPage() {
           eventDate: toDateTimeLocalValue(post.eventDate),
           categoryId: String(post.categoryId),
           status: String(post.status),
+          reward: post.reward ? String(post.reward) : "",
         });
       } catch (error: any) {
         setErrorMessage(getApiErrorMessage(error));
@@ -179,6 +185,7 @@ export default function EditPostPage() {
         eventDate: new Date(form.eventDate).toISOString(),
         categoryId: Number(form.categoryId),
         status: Number(form.status),
+        reward: isLost && form.reward ? Number(form.reward) : null,
       };
 
       const updatedPost = await updatePost(postId, request);
@@ -284,6 +291,10 @@ export default function EditPostPage() {
               placeholder={t("common.chooseCategory")}
               required
             />
+
+            {isLost && (
+              <RewardInput value={form.reward} onChange={(value) => updateField("reward", value)} />
+            )}
           </div>
 
           {errorMessage && (

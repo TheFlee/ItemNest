@@ -7,6 +7,7 @@ import { createPost } from "../../api/itemPostApi";
 import PageHeader from "../../components/common/PageHeader";
 import ImagePicker from "../../components/forms/ImagePicker";
 import FormInput from "../../components/forms/FormInput";
+import RewardInput from "../../components/forms/RewardInput";
 import FormSelect from "../../components/forms/FormSelect";
 import FormTextarea from "../../components/forms/FormTextarea";
 import type { Category } from "../../types/category";
@@ -25,6 +26,7 @@ interface CreatePostFormState {
   location: string;
   eventDate: string;
   categoryId: string;
+  reward: string;
 }
 
 const POST_TYPES = [
@@ -55,6 +57,7 @@ export default function CreatePostPage() {
     location: "",
     eventDate: "",
     categoryId: "",
+    reward: "",
   });
 
   useEffect(() => {
@@ -74,6 +77,8 @@ export default function CreatePostPage() {
 
     void loadCategories();
   }, []);
+
+  const isLost = form.type === "0";
 
   const itemColorOptions = useMemo(() => getItemColorOptions(), [t]);
 
@@ -173,6 +178,7 @@ export default function CreatePostPage() {
         location: form.location.trim(),
         eventDate: new Date(form.eventDate).toISOString(),
         categoryId: Number(form.categoryId),
+        reward: isLost && form.reward ? Number(form.reward) : null,
       };
 
       const createdPost = await createPost(requestPayload);
@@ -313,6 +319,10 @@ export default function CreatePostPage() {
                   required
                 />
               </div>
+
+              {isLost && (
+                <RewardInput value={form.reward} onChange={(value) => updateField("reward", value)} />
+              )}
             </div>
 
             <div className="mt-6">

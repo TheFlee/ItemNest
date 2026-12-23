@@ -2,7 +2,7 @@ import { useTranslation } from "react-i18next";
 import type { ItemPost } from "../../types/post";
 import { buildFileUrl } from "../../utils/api";
 import { getCategoryIcon, getCategoryLabel } from "../../utils/category";
-import { formatDate } from "../../utils/format";
+import { formatAmount, formatDate } from "../../utils/format";
 import { getPostStatusLabel, getPostTypeColor, getPostTypeLabel } from "../../utils/post";
 import { LLink } from "../common/LLink";
 
@@ -71,6 +71,11 @@ export default function PostCard({ post, showOwnerActions = false }: PostCardPro
           <span>{formatDate(post.eventDate)}</span>
           <span>{getCategoryLabel(post.categoryName)}</span>
         </p>
+        {post.reward && post.status === 0 && (
+          <p className="mt-1.5 text-sm font-semibold text-[var(--text-primary)]">
+            {t("post.reward", { amount: formatAmount(post.reward) })}
+          </p>
+        )}
 
         {showOwnerActions && post.isOwner && (
           <LLink
