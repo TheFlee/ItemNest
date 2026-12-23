@@ -13,7 +13,7 @@ RUN npm ci
 COPY frontend/ ./
 RUN npm run build
 
-FROM mcr.microsoft.com/dotnet/sdk:9.0 AS backend-build
+FROM mcr.microsoft.com/dotnet/sdk:10.0 AS backend-build
 
 WORKDIR /src
 COPY backend/ItemNest.Api/ItemNest.Api.csproj backend/ItemNest.Api/
@@ -30,7 +30,7 @@ RUN dotnet publish backend/ItemNest.Api/ItemNest.Api.csproj \
     --no-restore \
     /p:UseAppHost=false
 
-FROM mcr.microsoft.com/dotnet/aspnet:9.0 AS final
+FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS final
 
 WORKDIR /app
 ENV ASPNETCORE_URLS=http://+:8080

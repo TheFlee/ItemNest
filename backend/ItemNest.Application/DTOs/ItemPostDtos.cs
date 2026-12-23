@@ -91,6 +91,11 @@ public class UpdateItemPostDto
     /// <example>1</example>
     public int CategoryId { get; set; }
 
+    /// <summary>
+    /// Updated status of the post.
+    /// </summary>
+    /// <example>Returned</example>
+    public PostStatus? Status { get; set; }
 }
 
 /// <summary>

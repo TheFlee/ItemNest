@@ -2,6 +2,7 @@
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 
 namespace ItemNest.Infrastructure.Data;
 
@@ -19,9 +20,18 @@ public class ItemNestDbContext : IdentityDbContext<AppUser, IdentityRole<Guid>, 
 public DbSet<Chat> Chats => Set<Chat>();
     public DbSet<ChatMessage> ChatMessages => Set<ChatMessage>();
 
+    protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)
+    {
+        configurationBuilder.Properties<DateTimeOffset>().HaveConversion<UtcConverter>();
+    }
+
     protected override void OnModelCreating(ModelBuilder builder)
     {
         base.OnModelCreating(builder);
+
+        builder.HasDbFunction(() => SearchText.Translate(default!, default!, default!))
+            .HasName("translate")
+            .IsBuiltIn();
 
         builder.Entity<AppUser>(entity =>
         {
@@ -236,4 +246,8 @@ public DbSet<Chat> Chats => Set<Chat>();
         });
     }
 
+    /// <summary>PostgreSQL stores instants in UTC, and Npgsql rejects any other offset.</summary>
+    private sealed class UtcConverter() : ValueConverter<DateTimeOffset, DateTimeOffset>(
+        value => value.ToUniversalTime(),
+        value => value);
 }

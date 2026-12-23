@@ -751,6 +751,7 @@ const az = {
   },
   createPostPage: {
     badge: "Elan dərci",
+    successMessage: "Elan uğurla yaradıldı.",
     title: "Elan yarat",
     description: "İtirilmiş və ya tapılmış əşyanı aydın məlumat və isteğe bağlı şəkillərlə dərc edin.",
     backToDashboard: "← Panelə qayıt",
@@ -871,6 +872,7 @@ const az = {
     connecting: "Qoşulur...",
     placeholder: "Mesaj yazın...",
     empty: "Hələ mesaj yoxdur. Salam deyin!",
+    sendFailed: "Mesaj göndərilmədi. Yenidən cəhd edin.",
   },
   chatsPage: {
     badge: "Mesajlaşma",

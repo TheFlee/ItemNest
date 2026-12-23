@@ -1,11 +1,14 @@
-﻿using ItemNest.Application.DTOs;
+﻿using ItemNest.Api.Extensions;
+using ItemNest.Application.DTOs;
 using ItemNest.Application.Interfaces;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 
 namespace ItemNest.Api.Controllers;
 
 [Route("api/[controller]")]
 [ApiController]
+[EnableRateLimiting(RateLimitingExtensions.AuthPolicy)]
 public class AuthController : ControllerBase
 {
     private readonly IAuthService _authService;

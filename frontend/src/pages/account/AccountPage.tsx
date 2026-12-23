@@ -101,10 +101,12 @@ export default function AccountPage() {
     setIsUpdatingPassword(true);
 
     try {
-      await changeMyPassword({
+      const response = await changeMyPassword({
         currentPassword,
         newPassword,
       });
+
+      await updateAuth(response);
 
       setCurrentPassword("");
       setNewPassword("");

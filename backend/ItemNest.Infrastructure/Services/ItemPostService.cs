@@ -1,24 +1,30 @@
 ﻿using System.Text.RegularExpressions;
-using AutoMapper;
 using ItemNest.Application.DTOs;
 using ItemNest.Application.Exceptions;
 using ItemNest.Application.Interfaces;
+using ItemNest.Application.Mappings;
 using ItemNest.Domain.Entities;
 using ItemNest.Domain.Enums;
 using ItemNest.Infrastructure.Data;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
 
 namespace ItemNest.Infrastructure.Services;
 
 public class ItemPostService : IItemPostService
 {
     private readonly ItemNestDbContext _context;
-    private readonly IMapper _mapper;
+    private readonly IImageStorage _imageStorage;
+    private readonly ILogger<ItemPostService> _logger;
 
-    public ItemPostService(ItemNestDbContext context, IMapper mapper)
+    public ItemPostService(
+        ItemNestDbContext context,
+        IImageStorage imageStorage,
+        ILogger<ItemPostService> logger)
     {
         _context = context;
-        _mapper = mapper;
+        _imageStorage = imageStorage;
+        _logger = logger;
     }
 
     public async Task<PagedResponseDto<ItemPostDto>> GetAllAsync(ItemPostFilterDto filter, Guid? currentUserId = null)
@@ -53,18 +59,19 @@ public class ItemPostService : IItemPostService
             query = query.Where(x => x.CategoryId == filter.CategoryId.Value);
         }
 
-        if (!string.IsNullOrWhiteSpace(filter.Location))
+        foreach (var word in SearchText.Words(filter.Location ?? string.Empty))
         {
-            var location = filter.Location.Trim();
-            query = query.Where(x => EF.Functions.Like(x.Location, $"%{location}%"));
+            query = query.Where(x =>
+                SearchText.Translate(x.Location, SearchText.From, SearchText.To).ToLower().Contains(word));
         }
 
-        if (!string.IsNullOrWhiteSpace(filter.SearchTerm))
+        foreach (var word in SearchText.Words(filter.SearchTerm ?? string.Empty))
         {
-            var search = filter.SearchTerm.Trim();
             query = query.Where(x =>
-                EF.Functions.Like(x.Title, $"%{search}%") ||
-                EF.Functions.Like(x.Description, $"%{search}%"));
+                SearchText.Translate(
+                    x.Title + " " + x.Description + " " + x.Location + " " + x.Category.Name,
+                    SearchText.From,
+                    SearchText.To).ToLower().Contains(word));
         }
 
         query = ApplySorting(query, filter.SortBy, filter.SortDirection);
@@ -76,7 +83,7 @@ public class ItemPostService : IItemPostService
             .Take(filter.PageSize)
             .ToListAsync();
 
-        var itemDtos = _mapper.Map<List<ItemPostDto>>(items);
+        var itemDtos = items.Select(x => x.ToDto()).ToList();
 
         await EnrichPostDtosAsync(itemDtos, currentUserId);
 
@@ -102,7 +109,7 @@ public class ItemPostService : IItemPostService
         if (post is null)
             throw new KeyNotFoundException("Post not found.");
 
-        var dto = _mapper.Map<ItemPostDto>(post);
+        var dto = post.ToDto();
         await EnrichPostDtosAsync([dto], currentUserId);
 
         return dto;
@@ -120,7 +127,7 @@ public class ItemPostService : IItemPostService
         if (post is null)
             throw new KeyNotFoundException("Post not found.");
 
-        var dto = _mapper.Map<ItemPostDto>(post);
+        var dto = post.ToDto();
         await EnrichPostDtosAsync([dto], currentUserId);
 
         return dto;
@@ -136,7 +143,7 @@ public class ItemPostService : IItemPostService
         if (!userExists)
             throw new KeyNotFoundException("User not found.");
 
-        var post = _mapper.Map<ItemPost>(dto);
+        var post = dto.ToEntity();
         post.Id = Guid.NewGuid();
         post.UserId = userId;
         post.Slug = await GenerateUniqueSlugAsync(dto.Title);
@@ -160,7 +167,7 @@ public class ItemPostService : IItemPostService
         if (!categoryExists)
             throw new KeyNotFoundException("Category not found.");
 
-        _mapper.Map(dto, post);
+        dto.ApplyTo(post);
 
         await _context.SaveChangesAsync();
 
@@ -179,9 +186,7 @@ public class ItemPostService : IItemPostService
         if (post.UserId != userId)
             throw new ForbiddenException("You are not allowed to delete this post.");
 
-        await DeletePostRelationsAndPostAsync(post);
-
-        await _context.SaveChangesAsync();
+        await DeletePostAsync(post);
     }
 
     public async Task<IReadOnlyList<ItemPostDto>> GetMyPostsAsync(Guid userId)
@@ -195,7 +200,7 @@ public class ItemPostService : IItemPostService
             .OrderByDescending(x => x.CreatedAt)
             .ToListAsync();
 
-        var dtos = _mapper.Map<List<ItemPostDto>>(posts);
+        var dtos = posts.Select(x => x.ToDto()).ToList();
         await EnrichPostDtosAsync(dtos, userId);
 
         return dtos;
@@ -293,7 +298,7 @@ public class ItemPostService : IItemPostService
                 CategoryName = candidate.Category.Name,
                 MatchScore = score,
                 MatchReasons = reasons,
-                Images = _mapper.Map<List<ItemImageDto>>(candidate.Images)
+                Images = candidate.Images.Select(x => x.ToDto()).ToList()
             });
         }
 
@@ -314,7 +319,7 @@ public class ItemPostService : IItemPostService
             .OrderByDescending(x => x.CreatedAt)
             .ToListAsync();
 
-        var dtos = _mapper.Map<List<ItemPostDto>>(posts);
+        var dtos = posts.Select(x => x.ToDto()).ToList();
         await EnrichPostDtosAsync(dtos, null);
 
         return dtos;
@@ -343,12 +348,10 @@ public class ItemPostService : IItemPostService
         if (post is null)
             throw new KeyNotFoundException("Post not found.");
 
-        await DeletePostRelationsAndPostAsync(post);
-
-        await _context.SaveChangesAsync();
+        await DeletePostAsync(post);
     }
 
-    private async Task DeletePostRelationsAndPostAsync(ItemPost post)
+    private async Task DeletePostAsync(ItemPost post)
     {
         var favorites = await _context.Favorites
             .Where(x => x.ItemPostId == post.Id)
@@ -378,6 +381,22 @@ public class ItemPostService : IItemPostService
         }
 
         _context.ItemPosts.Remove(post);
+
+        await _context.SaveChangesAsync();
+
+        // Files go last: a storage failure then leaves an unused file, not a post with broken images.
+        foreach (var image in images)
+        {
+            try
+            {
+                await _imageStorage.DeleteAsync(image.StoredFileName);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Could not delete stored image {Key} of deleted post {PostId}",
+                    image.StoredFileName, post.Id);
+            }
+        }
     }
 
     private async Task EnrichPostDtosAsync(List<ItemPostDto> posts, Guid? currentUserId)
@@ -461,15 +480,16 @@ public class ItemPostService : IItemPostService
             .ToArray());
     }
 
+    internal static string CreateSlug(string title) => $"{SlugifyText(title)}-{GenerateRandomSuffix()}";
+
     private async Task<string> GenerateUniqueSlugAsync(string title)
     {
-        var baseSlug = SlugifyText(title);
         for (var attempt = 0; attempt < 10; attempt++)
         {
-            var slug = $"{baseSlug}-{GenerateRandomSuffix()}";
+            var slug = CreateSlug(title);
             if (!await _context.ItemPosts.AnyAsync(x => x.Slug == slug))
                 return slug;
         }
-        return $"{baseSlug}-{DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()}";
+        return $"{SlugifyText(title)}-{DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()}";
     }
 }

@@ -749,6 +749,7 @@ const en = {
   },
   createPostPage: {
     badge: "Post publishing",
+    successMessage: "Post was created successfully.",
     title: "Create Post",
     description: "Publish a lost or found item with clear details and optional images.",
     backToDashboard: "← Back to dashboard",
@@ -869,6 +870,7 @@ const en = {
     connecting: "Connecting...",
     placeholder: "Type a message...",
     empty: "No messages yet. Say hello!",
+    sendFailed: "Message was not sent. Please try again.",
   },
   chatsPage: {
     badge: "Messaging",

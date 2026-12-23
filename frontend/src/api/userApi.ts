@@ -19,8 +19,9 @@ export async function updateMyEmail(request: UpdateMyEmailRequest): Promise<Auth
   return response.data;
 }
 
-export async function changeMyPassword(request: ChangeMyPasswordRequest): Promise<void> {
-  await api.put("/users/me/password", request);
+export async function changeMyPassword(request: ChangeMyPasswordRequest): Promise<AuthResponse> {
+  const response = await api.put<AuthResponse>("/users/me/password", request);
+  return response.data;
 }
 
 export async function getAdminUsers(): Promise<AdminUserItem[]> {

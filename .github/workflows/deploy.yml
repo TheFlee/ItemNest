@@ -10,9 +10,13 @@ env:
   DOCKER_IMAGE: ${{ secrets.DOCKERHUB_USERNAME }}/itemnest
 
 jobs:
+  test:
+    uses: ./.github/workflows/ci.yml
+
   build-and-push:
     name: Build and push Docker image
     runs-on: ubuntu-latest
+    needs: test
 
     steps:
       - name: Checkout repository
@@ -86,7 +90,7 @@ jobs:
           ADMIN_SEED_EMAIL=${{ secrets.ADMIN_SEED_EMAIL }}
           ADMIN_SEED_PASSWORD=${{ secrets.ADMIN_SEED_PASSWORD }}
           ADMIN_SEED_FULLNAME=${{ secrets.ADMIN_SEED_FULLNAME }}
-          CORS_ORIGIN_0=https://itemnest.92.5.8.3.nip.io
+          CORS_ORIGIN_0=https://itemnest.theflee.cc
           EOF
 
       - name: Upload compose and env files

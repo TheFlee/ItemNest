@@ -5,6 +5,7 @@ using Bogus;
 using ItemNest.Domain.Entities;
 using ItemNest.Domain.Enums;
 using ItemNest.Infrastructure.Data;
+using ItemNest.Infrastructure.Services;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
@@ -124,10 +125,13 @@ public class TestDataSeeder
                     _ => PostStatus.Closed
                 };
 
+                var title = BuildTitle(type, color, itemName, location);
+
                 var post = new ItemPost
                 {
                     Id = Guid.NewGuid(),
-                    Title = BuildTitle(type, color, itemName, location),
+                    Title = title,
+                    Slug = ItemPostService.CreateSlug(title),
                     Description = BuildDescription(faker, scenario, type, color, itemName, location),
                     Type = type,
                     Status = status,

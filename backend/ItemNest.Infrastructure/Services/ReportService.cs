@@ -1,8 +1,7 @@
-using AutoMapper;
-using AutoMapper.QueryableExtensions;
 using ItemNest.Application.DTOs;
 using ItemNest.Application.Interfaces;
 using ItemNest.Application.Interfaces.Repositories;
+using ItemNest.Application.Mappings;
 using ItemNest.Domain.Entities;
 using ItemNest.Domain.Enums;
 using Microsoft.EntityFrameworkCore;
@@ -13,16 +12,13 @@ public class ReportService : IReportService
 {
     private readonly IReportRepository _reportRepository;
     private readonly IItemPostRepository _itemPostRepository;
-    private readonly IMapper _mapper;
 
     public ReportService(
         IReportRepository reportRepository,
-        IItemPostRepository itemPostRepository,
-        IMapper mapper)
+        IItemPostRepository itemPostRepository)
     {
         _reportRepository = reportRepository;
         _itemPostRepository = itemPostRepository;
-        _mapper = mapper;
     }
 
     public async Task<ReportDto> CreateAsync(Guid reporterUserId, CreateReportDto dto)
@@ -100,5 +96,5 @@ public class ReportService : IReportService
     private IQueryable<ReportDto> ProjectReports() =>
         _reportRepository.Query()
             .AsNoTracking()
-            .ProjectTo<ReportDto>(_mapper.ConfigurationProvider);
+            .Select(DtoMappings.ReportToDto);
 }

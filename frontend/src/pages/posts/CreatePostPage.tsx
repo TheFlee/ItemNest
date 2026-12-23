@@ -174,7 +174,7 @@ export default function CreatePostPage() {
           await uploadImages(createdPost.id, selectedFiles);
         }
 
-        show(t("createPostPage.successMessage") ?? "Post created successfully", "success");
+        show(t("createPostPage.successMessage"), "success");
         navigate(`/posts/${createdPost.slug}`);
       } catch {
         navigate(`/posts/${createdPost.slug}`, {

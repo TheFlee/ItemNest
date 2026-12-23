@@ -1,4 +1,5 @@
 using ItemNest.Domain.Entities;
+using ItemNest.Infrastructure.Services;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.IdentityModel.Tokens;
@@ -62,7 +63,13 @@ public static class AuthenticationExtensions
                     var user = await userManager.FindByIdAsync(userId.ToString());
 
                     if (user is null || user.IsBlocked)
+                    {
                         context.Fail("This account is blocked.");
+                        return;
+                    }
+
+                    if (context.Principal!.FindFirstValue(SecurityStampClaim.Type) != SecurityStampClaim.ValueFor(user))
+                        context.Fail("This session is no longer valid.");
                 }
             };
         });

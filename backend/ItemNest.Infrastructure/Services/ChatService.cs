@@ -1,8 +1,8 @@
 // backend/ItemNest.Infrastructure/Services/ChatService.cs
-using AutoMapper;
 using ItemNest.Application.DTOs;
 using ItemNest.Application.Exceptions;
 using ItemNest.Application.Interfaces;
+using ItemNest.Application.Mappings;
 using ItemNest.Domain.Entities;
 using ItemNest.Infrastructure.Data;
 using Microsoft.EntityFrameworkCore;
@@ -11,13 +11,13 @@ namespace ItemNest.Infrastructure.Services;
 
 public class ChatService : IChatService
 {
-    private readonly ItemNestDbContext _context;
-    private readonly IMapper _mapper;
+    private const int MaxPageSize = 100;
 
-    public ChatService(ItemNestDbContext context, IMapper mapper)
+    private readonly ItemNestDbContext _context;
+
+    public ChatService(ItemNestDbContext context)
     {
         _context = context;
-        _mapper = mapper;
     }
 
     public async Task<ChatDto> GetOrCreateAsync(Guid itemPostId, Guid initiatorUserId)
@@ -134,6 +134,12 @@ public class ChatService : IChatService
         if (!await IsParticipantAsync(chatId, userId))
             throw new ForbiddenException("Access denied.");
 
+        if (page < 1)
+            throw new ArgumentException("Page must be greater than 0.");
+
+        if (pageSize is < 1 or > MaxPageSize)
+            throw new ArgumentException($"Page size must be between 1 and {MaxPageSize}.");
+
         var query = _context.ChatMessages
             .AsNoTracking()
             .Include(x => x.Sender)
@@ -151,7 +157,7 @@ public class ChatService : IChatService
 
         return new PagedResponseDto<ChatMessageDto>
         {
-            Items = _mapper.Map<List<ChatMessageDto>>(messages),
+            Items = messages.Select(x => x.ToDto()).ToList(),
             PageNumber = page,
             PageSize = pageSize,
             TotalCount = total,
@@ -179,7 +185,7 @@ public class ChatService : IChatService
             .Include(x => x.Sender)
             .FirstAsync(x => x.Id == message.Id);
 
-        return _mapper.Map<ChatMessageDto>(saved);
+        return saved.ToDto();
     }
 
     public async Task MarkReadAsync(Guid chatId, Guid userId)

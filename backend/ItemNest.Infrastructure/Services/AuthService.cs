@@ -1,4 +1,3 @@
-﻿using Google.Apis.Auth;
 using ItemNest.Application.Configurations;
 using ItemNest.Application.DTOs;
 using ItemNest.Application.Interfaces;
@@ -13,15 +12,18 @@ public class AuthService : IAuthService
 {
     private readonly UserManager<AppUser> _userManager;
     private readonly IJwtTokenService _jwtTokenService;
+    private readonly IGoogleTokenValidator _googleTokenValidator;
     private readonly GoogleAuthSettings _googleAuthSettings;
 
     public AuthService(
         UserManager<AppUser> userManager,
         IJwtTokenService jwtTokenService,
+        IGoogleTokenValidator googleTokenValidator,
         IOptions<GoogleAuthSettings> googleAuthOptions)
     {
         _userManager = userManager;
         _jwtTokenService = jwtTokenService;
+        _googleTokenValidator = googleTokenValidator;
         _googleAuthSettings = googleAuthOptions.Value;
     }
 
@@ -79,9 +81,17 @@ public class AuthService : IAuthService
         if (user.IsBlocked)
             throw new UnauthorizedAccessException("This account is blocked.");
 
+        if (await _userManager.IsLockedOutAsync(user))
+            throw new InvalidOperationException("Too many failed attempts. Please try again in a few minutes.");
+
         var isPasswordValid = await _userManager.CheckPasswordAsync(user, dto.Password);
         if (!isPasswordValid)
+        {
+            await _userManager.AccessFailedAsync(user);
             throw new InvalidOperationException("Incorrect email or password.");
+        }
+
+        await _userManager.ResetAccessFailedCountAsync(user);
 
         return await CreateAuthResponseAsync(user);
     }
@@ -94,16 +104,11 @@ public class AuthService : IAuthService
         if (string.IsNullOrWhiteSpace(dto.IdToken))
             throw new ArgumentException("Google ID token cannot be empty.");
 
-        GoogleJsonWebSignature.Payload payload;
+        GoogleUserInfo payload;
 
         try
         {
-            payload = await GoogleJsonWebSignature.ValidateAsync(
-                dto.IdToken,
-                new GoogleJsonWebSignature.ValidationSettings
-                {
-                    Audience = [_googleAuthSettings.ClientId]
-                });
+            payload = await _googleTokenValidator.ValidateAsync(dto.IdToken, _googleAuthSettings.ClientId);
         }
         catch
         {
@@ -131,6 +136,7 @@ public class AuthService : IAuthService
                 FullName = fullName,
                 Email = normalizedEmail,
                 UserName = normalizedEmail,
+                EmailConfirmed = true,
                 IsBlocked = false,
                 CreatedAt = DateTimeOffset.UtcNow
             };
@@ -150,6 +156,9 @@ public class AuthService : IAuthService
             if (user.IsBlocked)
                 throw new UnauthorizedAccessException("This account is blocked.");
 
+            if (!user.EmailConfirmed)
+                await ClaimUnverifiedAccountAsync(user);
+
             if (string.IsNullOrWhiteSpace(user.FullName) && !string.IsNullOrWhiteSpace(payload.Name))
             {
                 user.FullName = payload.Name.Trim();
@@ -158,6 +167,25 @@ public class AuthService : IAuthService
         }
 
         return await CreateAuthResponseAsync(user);
+    }
+
+    /// <summary>
+    /// Google proved who owns the email, but whoever set this account's password never did.
+    /// Removing the password also changes the security stamp, which revokes their sessions.
+    /// </summary>
+    private async Task ClaimUnverifiedAccountAsync(AppUser user)
+    {
+        if (await _userManager.HasPasswordAsync(user))
+            EnsureSucceeded(await _userManager.RemovePasswordAsync(user));
+
+        user.EmailConfirmed = true;
+        EnsureSucceeded(await _userManager.UpdateAsync(user));
+    }
+
+    private static void EnsureSucceeded(IdentityResult result)
+    {
+        if (!result.Succeeded)
+            throw new InvalidOperationException(string.Join("; ", result.Errors.Select(x => x.Description)));
     }
 
     private async Task<AuthResponseDto> CreateAuthResponseAsync(AppUser user)

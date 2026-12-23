@@ -1,9 +1,21 @@
-import { useEffect, useRef, useState, useCallback } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import * as signalR from '@microsoft/signalr';
 import type { ChatMessageItem } from '../types/chat';
 import { getChatMessages } from '../api/chatApi';
 
-export function useChat(chatId: string, token: string | null) {
+function retryDelay(attempt: number): number {
+  return Math.min(1000 * 2 ** attempt, 30_000);
+}
+
+/** Adds loaded history to messages that arrived live, without duplicates, oldest first. */
+function mergeMessages(history: ChatMessageItem[], live: ChatMessageItem[]): ChatMessageItem[] {
+  const known = new Set(history.map((m) => m.id));
+  return [...history, ...live.filter((m) => !known.has(m.id))].sort(
+    (a, b) => Date.parse(a.sentAt) - Date.parse(b.sentAt) || 0
+  );
+}
+
+export function useChat(chatId: string, token: string | null, currentUserId: string | undefined) {
   const [messages, setMessages] = useState<ChatMessageItem[]>([]);
   const [isConnected, setIsConnected] = useState(false);
   const connectionRef = useRef<signalR.HubConnection | null>(null);
@@ -11,70 +23,86 @@ export function useChat(chatId: string, token: string | null) {
   useEffect(() => {
     if (!token || !chatId) return;
 
+    let disposed = false;
+    let retryTimer: ReturnType<typeof setTimeout> | undefined;
+
     const baseUrl = import.meta.env.VITE_API_BASE_URL.replace(/\/api\/?$/, '');
 
     const connection = new signalR.HubConnectionBuilder()
       .withUrl(`${baseUrl}/hubs/chat`, {
         accessTokenFactory: () => token,
       })
-      .withAutomaticReconnect()
+      .withAutomaticReconnect({
+        nextRetryDelayInMilliseconds: ({ previousRetryCount }) => retryDelay(previousRetryCount),
+      })
       .build();
 
     connection.on('ReceiveMessage', (message: ChatMessageItem) => {
-      setMessages((prev) => {
-        if (prev.some((m) => m.id === message.id)) return prev;
-        return [...prev, message];
-      });
+      setMessages((prev) => mergeMessages(prev, [message]));
+
+      if (message.senderId !== currentUserId) {
+        connection.invoke('MarkRead', chatId).catch(console.error);
+      }
     });
 
     connection.on('MessagesRead', () => {
       setMessages((prev) => prev.map((m) => ({ ...m, isRead: true })));
     });
 
-    connectionRef.current = connection;
-
-    const start = async () => {
-      await connection.start();
-      setIsConnected(true);
+    // The server forgets which chats a connection joined, so this also runs after every reconnect.
+    const openChat = async () => {
       await connection.invoke('JoinChat', chatId);
+      if (disposed) return;
+      setIsConnected(true);
 
-      const result = await getChatMessages(chatId);
-      setMessages(result.items);
+      const history = await getChatMessages(chatId);
+      if (disposed) return;
+      setMessages((prev) => mergeMessages(history.items, prev));
 
       await connection.invoke('MarkRead', chatId);
     };
 
-    start().catch(console.error);
+    const start = async (attempt = 0) => {
+      try {
+        await connection.start();
+      } catch (error) {
+        if (disposed) return;
+        console.error(error);
+        retryTimer = setTimeout(() => void start(attempt + 1), retryDelay(attempt));
+        return;
+      }
+
+      if (!disposed) await openChat().catch(console.error);
+    };
+
+    connection.onreconnecting(() => setIsConnected(false));
+    connection.onreconnected(() => {
+      openChat().catch(console.error);
+    });
+
+    connectionRef.current = connection;
+    void start();
 
     return () => {
-      connection
-        .invoke('LeaveChat', chatId)
-        .catch(console.error)
-        .finally(() => {
-          connection.stop();
-          setIsConnected(false);
-        });
+      disposed = true;
+      clearTimeout(retryTimer);
+      connection.stop().catch(console.error);
+      setIsConnected(false);
+      setMessages([]);
     };
-  }, [chatId, token]);
+  }, [chatId, token, currentUserId]);
 
+  /** Rejects when the message was not sent, so the caller can keep the text. */
   const sendMessage = useCallback(
     async (content: string) => {
-      if (
-        connectionRef.current?.state === signalR.HubConnectionState.Connected
-      ) {
-        await connectionRef.current.invoke('SendMessage', chatId, content);
+      const connection = connectionRef.current;
+      if (connection?.state !== signalR.HubConnectionState.Connected) {
+        throw new Error('Chat is not connected.');
       }
+      await connection.invoke('SendMessage', chatId, content);
     },
     [chatId]
   );
 
-  const markRead = useCallback(async () => {
-    if (
-      connectionRef.current?.state === signalR.HubConnectionState.Connected
-    ) {
-      await connectionRef.current.invoke('MarkRead', chatId);
-    }
-  }, [chatId]);
-
-  return { messages, isConnected, sendMessage, markRead };
+  return { messages, isConnected, sendMessage };
 }
