@@ -119,7 +119,7 @@ const en = {
     noPosts: "No posts yet",
     noPostsHint: "Lost and found items will appear here. Post yours, and people who recognise it can message you directly.",
     hero: {
-      place: "Palace of the Shirvanshahs, Baku",
+      place: "Hazrat Ali Mosque, Baku",
       title: "Lost something? Found something?",
       subtitle: "Post what you lost or found, search other posts, and message the owner or finder directly.",
       ctaLost: "I lost something",

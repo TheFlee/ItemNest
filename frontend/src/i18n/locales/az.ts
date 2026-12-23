@@ -119,7 +119,7 @@ const az = {
     noPosts: "Hələ elan yoxdur",
     noPostsHint: "İtmiş və tapılmış əşyalar burada görünəcək. Öz elanınızı paylaşın, əşyanı tanıyanlar sizə birbaşa yazsın.",
     hero: {
-      place: "Şirvanşahlar sarayı, Bakı",
+      place: "Həzrət Əli məscidi, Bakı",
       title: "Nəsə itirdiniz? Nəsə tapdınız?",
       subtitle: "İtirdiyiniz və ya tapdığınız əşyanı paylaşın, elanlarda axtarın, sahibinə və ya tapana birbaşa yazın.",
       ctaLost: "Nəsə itirmişəm",

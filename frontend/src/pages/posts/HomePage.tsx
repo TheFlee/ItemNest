@@ -313,10 +313,10 @@ export default function HomePage() {
         /* Edge to edge, outside the page column. */
         <section className="relative -mt-6 ml-[calc(50%-50vw)] w-screen bg-[#1c1a17]">
           <img
-            src="/shirvanshahs-palace.webp"
+            src="/old-street.webp"
             alt=""
             fetchPriority="high"
-            className="absolute inset-0 h-full w-full object-cover object-[72%_15%] lg:object-[50%_15%]"
+            className="absolute inset-0 h-full w-full object-cover object-[78%_35%] lg:object-[50%_35%]"
           />
           <div className="absolute inset-0 bg-[linear-gradient(0deg,rgba(28,26,23,0.75),rgba(28,26,23,0.55))] lg:bg-[linear-gradient(0deg,rgba(28,26,23,0.6)_0%,transparent_22%),linear-gradient(90deg,rgba(28,26,23,0.92)_0%,rgba(28,26,23,0.8)_36%,transparent_68%)]" />
           <div className="relative mx-auto flex min-h-[32rem] w-full max-w-[88rem] flex-col justify-between px-4 pb-5 pt-16 sm:px-6 lg:min-h-[38rem] lg:px-8 lg:pt-28">
@@ -337,8 +337,8 @@ export default function HomePage() {
             <div className="mt-12 lg:self-end">
               <PhotoCredit
                 place={t("home.hero.place")}
-                author="Petar Milošević"
-                page="https://commons.wikimedia.org/wiki/File:Palace_of_the_Shirvanshahs,_Baku_(%C5%9Eirvan%C5%9Fahlar_saray%C4%B1).jpg"
+                author="Diego Delso"
+                page="https://commons.wikimedia.org/wiki/File:Mezquita_de_Hazrat_Ali,_Baku,_Azerbaiy%C3%A1n,_2016-09-26,_DD_28.jpg"
               />
             </div>
           </div>
